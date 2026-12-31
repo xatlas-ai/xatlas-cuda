@@ -9332,6 +9332,13 @@
   ],
   "people": [
     {
+      "title": "SGLang 在 8 张 H200 上做 DeepSeek-V4.1-Flash 的 1P1D 基线",
+      "url": "https://www.lmsys.org/blog/2026-12-23-deepseek-v41-flash-h200-1p1d",
+      "summary": "固定 1017 权重和 SGLang fba287ba，4 张卡做预填充、4 张卡做解码，两侧 TP4、EP4、DSpark，Mooncake 传输 KV。预填充分块 16384，关闭预填充图。目标命中率 0.93、32 并发、输出 512 tokens，作者报告基线均值：TTFT 1392.72 ms，TPOT 4.873 ms/token，端到端 3882.58 ms。复测要对齐预热和缓存状态；后续优化依赖实验分支，不能当作主线效果。",
+      "repo": "sgl-project/sglang",
+      "category": "推理服务"
+    },
+    {
       "title": "H20 上的 GRPO：区分 DSpark 采样收益和完整训练步收益",
       "url": "https://github.com/vllm-project/vime/pull/632",
       "summary": "Qwen3-4B，H20 ×4，2 个 Actor 设备和 2 个采样设备。固定 DAPO 数学题，每轮 32×8 条样本、回复上限 4096 tokens。与关闭投机相比，DSpark（k=7）每轮训练草稿 10 步并发布。作者在 3ecc7dda 上统计 30 轮（含首轮）：平均采样 223.4 → 168.7 s，含草稿更新的完整步时 426.0 → 377.0 s。复核时对齐回复长度和策略对数概率。本站未复测。",

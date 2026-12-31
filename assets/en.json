@@ -1,4 +1,6 @@
 {
+  "SGLang 在 8 张 H200 上做 DeepSeek-V4.1-Flash 的 1P1D 基线": "SGLang 1P1D baseline for DeepSeek-V4.1-Flash on eight H200s",
+  "固定 1017 权重和 SGLang fba287ba，4 张卡做预填充、4 张卡做解码，两侧 TP4、EP4、DSpark，Mooncake 传输 KV。预填充分块 16384，关闭预填充图。目标命中率 0.93、32 并发、输出 512 tokens，作者报告基线均值：TTFT 1392.72 ms，TPOT 4.873 ms/token，端到端 3882.58 ms。复测要对齐预热和缓存状态；后续优化依赖实验分支，不能当作主线效果。": "Pin checkpoint 1017 and SGLang fba287ba. Use four GPUs per role for prefill and decode, both with TP4, EP4 and DSpark, and Mooncake KV transfer. Use 16384-token prefill chunks with prefill graphs off. At a 0.93 target hit rate, concurrency 32 and 512 output tokens, the authors report mean TTFT 1392.72 ms, TPOT 4.873 ms/token and E2E 3882.58 ms. Match warm-up and cache state. Later optimizations require experimental builds, not just main.",
   "连接 vLLM 采样与 Megatron 训练，比较 GRPO 的采样时延、完整步时和在线草稿训练开销。": "Connect vLLM rollout to Megatron training and compare GRPO rollout latency, full step time and online draft training overhead.",
   "多副本路由与会话调度，按并发比较前缀复用、排队和端到端时延。": "Evaluate multi-replica routing and session placement using prefix reuse, queueing and end-to-end latency at each concurrency.",
   "H20 上的 GRPO：区分 DSpark 采样收益和完整训练步收益": "H20 GRPO: separate DSpark rollout gains from training step gains",
