@@ -55,6 +55,17 @@ npm install -g https://xatlas-ai.github.io/xatlas-cuda/cuda-atlas-mcp.tgz
 
 搜索和基准列表支持参数 `{"q":"H100 FP8","offset":0,"limit":10}`。关键词按空格分隔，忽略大小写，所有词都要匹配；不传 `q` 时返回全部记录的第一页。默认每页 10 条，最多 50 条。结果包括 `total`、`offset`、`limit` 和 `items`。获取详情时使用搜索结果的 `id`，例如 `{"id":42}`。
 
+按 CUDA 范围查找任务、模型和算子时，`cuda` 可取 `supported`、`limited`、`missing`、`unknown`。模型和算子另支持 `platform`：`hf`、`modelscope`、`both`、`code`。缺少资料不能推断为不支持。平台链接表示存在条目或对照实现，实际支持范围请核对 `note` 与 `proof`。
+
+```text
+search_models({"platform":"both","cuda":"limited"})
+search_operators({"platform":"both","cuda":"missing"})
+search_tasks({"cuda":"missing"})
+get_task({"id":4007})
+```
+
+已归档任务可用原 ID 查询，不进入开放任务搜索结果。
+
 `prepare_post` 仅在本地生成草稿和预填链接，不会发帖。打开链接后在 GitHub 确认内容并手动提交。若链接过长，`body_prefilled` 为 `false`，请复制返回的 `body` 到正文。
 
 ## 开发

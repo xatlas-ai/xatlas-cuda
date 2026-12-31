@@ -1,6 +1,35 @@
 /* CUDA-specific additions to the Ascend Atlas directory layout. */
-#directory #filters .select {max-width:220px}
-#directory #filters select {text-overflow:ellipsis}
+#directory .categories{flex-wrap:wrap}
+#directory #filters .select{max-width:220px;min-width:0}
+#directory #filters select{max-width:100%;text-overflow:ellipsis}
+#directory .catalog-name strong,#directory .catalog-body code,#directory .catalog-info{overflow-wrap:anywhere}
+#directory .catalog-body h4 small,.catalog-body small{font-weight:400;color:#626c7a}
+#directory .catalog-body>.aa-links{margin:12px 0 18px}
+#directory .catalog-row summary .adapt-badge{margin-left:0}
+.adapt-badge.partial{background:#e7efff;color:#315fa5}
+#directory #adaptFilter button[data-cuda="missing"][aria-pressed=true]{color:#995000}
+#directory #adaptFilter button[data-cuda="supported"][aria-pressed=true]{color:#087150}
+#directory #adaptFilter{flex-wrap:wrap}
+#directory #tabs:empty{display:none}
+#directory .aa-label .adapt-badge{font-size:12px;padding:2px 8px}
+@media(max-width:1050px){
+ #directory .tools #filters{width:100%;flex:1 1 100%}
+ #directory .tools #filters .select{flex:1 1 0;max-width:none}
+}
+@media(max-width:760px){
+ #directory #adaptFilter button{flex:1 1 auto;padding:5px 7px;gap:4px;font-size:12px}
+ #directory .catalog-row summary .adapt-badge{grid-column:2;grid-row:1}
+ #directory .catalog-row summary .chevron{grid-row:1}
+ #directory .tools #filters select{padding-right:20px}
+ #directory #summary{flex-wrap:wrap;gap:6px}
+ #directory #summary .aa-links{gap:10px}
+}
+@media(max-width:480px){
+ #directory #adaptFilter{display:flex;gap:2px}
+ #directory #adaptFilter button{padding-inline:4px}
+ #directory .catalog-row summary .adapt-badge{font-size:11px;gap:3px;padding:2px 6px}
+ #directory .catalog-row summary .adapt-badge svg{width:12px}
+}
 [data-page="papers"] .aa-card summary strong {flex:1}
 [data-page="papers"] .aa-card summary>span {flex:none}
 #directory .jobfoot small {overflow-wrap:anywhere}

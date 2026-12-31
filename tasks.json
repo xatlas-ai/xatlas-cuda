@@ -1,23 +1,163 @@
 [
   {
+    "id": 4001,
+    "track": "cuda",
+    "field": "适配验证",
+    "discipline": "模型",
+    "title": "HY4 Flash 的 LoRA 请求在哪一步受阻？",
+    "problem": "固定 vLLM 修订版和图文样例，先跑无适配器基线，再加载针对同一检查点的最小 LoRA。记录首次拒绝的模块和形状；候选修复需对照合并权重输出，并验证卸载后恢复基线。",
+    "subject": "Hy4 Flash · vLLM LoRA",
+    "source": "https://github.com/vllm-project/vllm/blob/dabe2a512f5d57022c129a61c67e48a7ddb8c6ad/docs/models/supported_models.md#L706-L721",
+    "paper": "vllm-project/vllm · Hy4 Flash · vLLM LoRA",
+    "repo": "vllm-project/vllm",
+    "tags": [
+      "HY4",
+      "LoRA",
+      "CUDA"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=4001",
+    "cuda": "missing",
+    "review": "vLLM 列明 HY4 Flash 可以在 NVIDIA GPU 上推理，但此版本不支持 LoRA。缺口只针对适配器路径。",
+    "reviewed": "2026-12-31"
+  },
+  {
+    "id": 4007,
+    "track": "cuda",
+    "field": "适配验证",
+    "discipline": "算子",
+    "title": "EETQ 的 quant_weights 能否去掉 CPU 往返？",
+    "problem": "用固定的 FP16 权重矩阵比较 CPU 注册入口与候选 CUDA 量化，覆盖全零行和极值。逐组核对量化码、缩放系数及后续 GEMM 输出。提交执行轨迹，说明是否仍发生主机拷贝。",
+    "subject": "EETQ Symmetric Weight Quantization",
+    "source": "https://github.com/huggingface/kernels-community/blob/875c79b92d57931fedc9f40ec87e785835efe032/quantization-eetq/torch-ext/torch_binding.cpp",
+    "paper": "huggingface/kernels-community · EETQ Symmetric Weight Quantization",
+    "repo": "huggingface/kernels-community",
+    "tags": [
+      "INT8",
+      "EETQ",
+      "CPU"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=4007",
+    "cuda": "missing",
+    "review": "该版本仅将 quant_weights 注册到 CPU；同包 GEMM 仍有 CUDA 实现。",
+    "reviewed": "2026-12-31"
+  },
+  {
     "id": 1001,
     "track": "cuda",
     "field": "项目 Issue",
     "discipline": "推理",
-    "title": "vLLM 的 LoRA 缓存复用了旧步长和偏移",
-    "problem": "在 H100 上让两组 LoRA 权重复用显存地址，或只改变 offset_start。对比清空缓存前后的指针表和推理输出。",
+    "title": "验证 vLLM LoRA 缓存修复能否处理地址复用",
+    "problem": "在 H100 上对比 #79281 与其基线，分别复用 LoRA 权重地址、改变步长或只改变 offset_start。以禁用缓存的输出为准，比较指针表、推理误差及命中开销。",
     "repo": "vllm-project/vllm",
     "source": "https://github.com/vllm-project/vllm/issues/79211",
     "paper": "vllm-project/vllm #79211",
     "tags": [
       "H100",
       "LoRA",
-      "Triton"
+      "Triton",
+      "回归验证"
     ],
     "status": "open",
     "href": "./#tasks?task=1001",
     "issue": 79211,
-    "updated": "2026-12-31T02:35:39Z"
+    "updated": "2026-12-31T02:35:39Z",
+    "review": "PR #79281 已改缓存键，仍需 GPU 地址复用测试。",
+    "reviewed": "2026-12-31"
+  },
+  {
+    "id": 1025,
+    "track": "cuda",
+    "field": "项目 Issue",
+    "discipline": "算子",
+    "title": "为 Blackwell 语音 MoE 增加原生 MXFP4A8 路径",
+    "problem": "在 B300 上用 256 个专家、top_k=8 的输入，比较预量化 MXFP4 权重搭配 MXFP8 激活与现有 MXFP8 路径。核对输出、图重放稳定性和解码延时。",
+    "repo": "fishaudio/fish-scales-ops",
+    "source": "https://github.com/fishaudio/fish-scales-ops/issues/15",
+    "paper": "fishaudio/fish-scales-ops #15",
+    "tags": [
+      "B300",
+      "MXFP8",
+      "MXFP4",
+      "MoE"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=1025",
+    "issue": 15,
+    "updated": "2026-11-28T08:46:11Z",
+    "cuda": "missing",
+    "review": "原帖要求 fso.moe 和 fso.dense 直接接收 1×32 缩放的混合精度权重与激活，给出的 0.3.0 基线为 MXFP8。",
+    "reviewed": "2026-12-31",
+    "subject": "MXFP4A8 GEMM"
+  },
+  {
+    "id": 4003,
+    "track": "cuda",
+    "field": "适配验证",
+    "discipline": "模型",
+    "title": "FlashMLA 升级后如何保护 V4.0 的旧 KV 格式？",
+    "problem": "固定 V4.0 的缓存布局和索引，先在上游指定的 ba89a34 上记录参考解码。对照新版加载与派发检查，验证不兼容格式能否提前拒绝或回到旧后端。附 GPU、缓存字节布局及对照误差。",
+    "subject": "DeepSeek-V4-Flash · FlashMLA",
+    "source": "https://github.com/deepseek-ai/FlashMLA#flashmla",
+    "paper": "deepseek-ai/FlashMLA · DeepSeek-V4-Flash · FlashMLA",
+    "repo": "deepseek-ai/FlashMLA",
+    "tags": [
+      "Hopper",
+      "FlashMLA",
+      "KV Cache"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=4003",
+    "cuda": "limited",
+    "review": "2026-09-30 的 FlashMLA 移除了 Hopper 和 DeepSeek V4.0 路径并更换 KV 格式。上游指定旧提交可供回退；这不是整个模型缺少 CUDA 支持。",
+    "reviewed": "2026-12-31"
+  },
+  {
+    "id": 4010,
+    "track": "cuda",
+    "field": "适配验证",
+    "discipline": "模型",
+    "title": "核实 R1 Distill Qwen 7B 的单卡生成路径",
+    "problem": "锁定 7B 快照及 Transformers 版本，记录权重、KV 缓存和输出设备。以固定的短中文提示和 4K 输入各贪心生成 32 个 token，核对前 8 步 logits、峰值显存和 CPU 卸载情况。",
+    "subject": "DeepSeek-R1 Distill Qwen 7B",
+    "source": "https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+    "paper": "deepseek-ai/DeepSeek-R1 · DeepSeek-R1 Distill Qwen 7B",
+    "repo": "deepseek-ai/DeepSeek-R1",
+    "tags": [
+      "蒸馏",
+      "单卡",
+      "量化"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=4010",
+    "cuda": "unknown",
+    "review": "官方说明蒸馏版沿用 Qwen 路径，但示例使用 32B，未找到此 7B 版本的独立 CUDA 配置。",
+    "reviewed": "2026-12-31"
+  },
+  {
+    "id": 1028,
+    "track": "cuda",
+    "field": "项目 Issue",
+    "discipline": "算子",
+    "title": "将批次不变的 logp 快速路径扩展到 SM120",
+    "problem": "在 RTX 5090 上固定输入序列并改变批次组成。对比专用内核与通用实现的逐词元结果、重复运行一致性和延时。",
+    "repo": "RL-Align/RL-Kernel",
+    "source": "https://github.com/RL-Align/RL-Kernel/issues/1083",
+    "paper": "RL-Align/RL-Kernel #1083",
+    "tags": [
+      "SM120",
+      "RTX 5090",
+      "logp"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=1028",
+    "issue": 1083,
+    "updated": "2026-12-23T06:21:35Z",
+    "cuda": "missing",
+    "review": "路线图将 batch_invariant_logp 标为仅 SM90，SM120 仍有通用或 Triton 路径。",
+    "reviewed": "2026-12-31",
+    "subject": "batch_invariant_logp"
   },
   {
     "id": 2001,
@@ -49,12 +189,72 @@
     "year": 2026
   },
   {
+    "id": 1034,
+    "track": "cuda",
+    "field": "项目 Issue",
+    "discipline": "算子",
+    "title": "为静态 FP8 校准流程增加 Conv2d 支持",
+    "problem": "在支持 FP8 的 GPU 上用相同校准集运行 prepare、校准、convert。核对固定激活缩放因子、分组卷积与偏置，并比较 BF16 参考误差。",
+    "repo": "pytorch/ao",
+    "source": "https://github.com/pytorch/ao/issues/4865",
+    "paper": "pytorch/ao #4865",
+    "tags": [
+      "FP8",
+      "Conv2d",
+      "TorchAO"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=1034",
+    "issue": 4865,
+    "updated": "2026-09-04T12:22:20Z",
+    "cuda": "missing",
+    "review": "原帖明确 Float8StaticActivationFloat8WeightConfig 的观察器流程支持 Linear，但尚未覆盖 Conv2d。",
+    "reviewed": "2026-12-31",
+    "subject": "TorchAO static FP8 Conv2d"
+  },
+  {
+    "id": 4,
+    "track": "cuda",
+    "field": "基础实验",
+    "discipline": "内存优化",
+    "title": "共享内存补一列能提升转置带宽吗？",
+    "problem": "基于 transpose 样例，固定 32×8 线程块和 32×32 数据块，仅改变共享内存行宽为 32 或 33。分别转置 2048 和 4096 阶 FP32 方阵，与 CPU 逐元素核对。每组预热 10 次，用 CUDA Events 记录 100 次核耗时，按两倍矩阵字节数除以耗时计算有效带宽。提交 GPU 型号、编译参数、时间中位数和两种行宽的带宽比。",
+    "repo": "NVIDIA/cuda-samples",
+    "source": "https://github.com/NVIDIA/cuda-samples/tree/v12.4/Samples/6_Performance/transpose",
+    "paper": "NVIDIA CUDA Samples v12.4 · transpose",
+    "tags": [],
+    "status": "open",
+    "href": "./#tasks?task=4"
+  },
+  {
+    "id": 4012,
+    "track": "cuda",
+    "field": "适配验证",
+    "discipline": "模型",
+    "title": "24 GB 单卡运行 Wan2.2 时哪一步显存最高？",
+    "problem": "在 RTX 4090 上按官方配置固定种子和帧数，分别测量文本编码、去噪和 VAE 解码的峰值显存。逐项切换卸载，记录耗时、视频尺寸与首个溢出点。",
+    "subject": "Wan2.2 TI2V 5B",
+    "source": "https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B",
+    "paper": "Wan-Video/Wan2.2 · Wan2.2 TI2V 5B",
+    "repo": "Wan-Video/Wan2.2",
+    "tags": [
+      "文生视频",
+      "图生视频",
+      "DiT"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=4012",
+    "cuda": "limited",
+    "review": "官方所列单卡命令要求至少 24 GB 显存，以 RTX 4090 为例。",
+    "reviewed": "2026-12-31"
+  },
+  {
     "id": 1005,
     "track": "cuda",
     "field": "项目 Issue",
     "discipline": "通信",
-    "title": "非连续专家索引导致 NVLink 路由错误",
-    "problem": "在 B200 上截取八列专家表的前四列，用单卡 prepare 路径对比切片与连续副本，逐个核对 token 的目标专家及权重。",
+    "title": "验证 NVLink MoE 路由对非连续索引的处理",
+    "problem": "对比 #11548 与基线。在 B200 上截取八列专家表前四列，使用单卡 prepare 检查是否明确拒绝非连续切片，并确认连续副本的专家编号和权重正确。",
     "repo": "flashinfer-ai/flashinfer",
     "source": "https://github.com/flashinfer-ai/flashinfer/issues/11541",
     "paper": "flashinfer-ai/flashinfer #11541",
@@ -62,12 +262,15 @@
       "B200",
       "NVLink",
       "MoE",
-      "AlltoAll"
+      "AlltoAll",
+      "回归验证"
     ],
     "status": "open",
     "href": "./#tasks?task=1005",
     "issue": 11541,
-    "updated": "2026-12-29T22:11:51Z"
+    "updated": "2026-12-29T22:11:51Z",
+    "review": "PR #11548 已提出检查形状与连续性，需核对拒绝行为及有效输入。",
+    "reviewed": "2026-12-31"
   },
   {
     "id": 1006,
@@ -88,41 +291,32 @@
     "status": "open",
     "href": "./#tasks?task=1006",
     "issue": 13381,
-    "updated": "2026-12-22T05:08:26Z"
+    "updated": "2026-12-22T05:08:26Z",
+    "review": "有可复现的版本和布局对照，尚无关联修复。",
+    "reviewed": "2026-12-31"
   },
   {
     "id": 1002,
     "track": "cuda",
     "field": "项目 Issue",
     "discipline": "模型",
-    "title": "Qwen3-VL 分布式训练错读视觉特征",
-    "problem": "给最终视觉嵌入和三层 DeepStack 特征分别编号，检查语言端解包顺序；再用两个视觉进程验证多路合并。上游最小示例可用 CPU 运行。",
+    "title": "验证 Qwen3-VL 视觉特征多卡合并顺序",
+    "problem": "对比 #11124 与基线。给最终嵌入及三层 DeepStack 特征分别编号，使用两个视觉进程和一个语言进程，检查按样本合并后各层顺序及模型输出。",
     "repo": "NVIDIA/Megatron-LM",
     "source": "https://github.com/NVIDIA/Megatron-LM/issues/11123",
     "paper": "NVIDIA/Megatron-LM #11123",
     "tags": [
       "Qwen3-VL",
       "DeepStack",
-      "多模态"
+      "多模态",
+      "回归验证"
     ],
     "status": "open",
     "href": "./#tasks?task=1002",
     "issue": 11123,
-    "updated": "2026-12-31T01:58:08Z"
-  },
-  {
-    "id": 4,
-    "track": "cuda",
-    "field": "基础实验",
-    "discipline": "内存优化",
-    "title": "共享内存补一列能提升转置带宽吗？",
-    "problem": "基于 transpose 样例，固定 32×8 线程块和 32×32 数据块，仅改变共享内存行宽为 32 或 33。分别转置 2048 和 4096 阶 FP32 方阵，与 CPU 逐元素核对。每组预热 10 次，用 CUDA Events 记录 100 次核耗时，按两倍矩阵字节数除以耗时计算有效带宽。提交 GPU 型号、编译参数、时间中位数和两种行宽的带宽比。",
-    "repo": "NVIDIA/cuda-samples",
-    "source": "https://github.com/NVIDIA/cuda-samples/tree/v12.4/Samples/6_Performance/transpose",
-    "paper": "NVIDIA CUDA Samples v12.4 · transpose",
-    "tags": [],
-    "status": "open",
-    "href": "./#tasks?task=4"
+    "updated": "2026-12-31T01:58:08Z",
+    "review": "PR #11124 已处理布局，原始示例只需 CPU，仍缺多卡验证。",
+    "reviewed": "2026-12-31"
   },
   {
     "id": 3001,
@@ -154,26 +348,6 @@
     "href": "./#tasks?task=2003"
   },
   {
-    "id": 1014,
-    "track": "cuda",
-    "field": "项目 Issue",
-    "discipline": "算子",
-    "title": "SM90 分组矩阵乘漏写部分输出块",
-    "problem": "在 CUTLASS profiler 中提供主机端形状，使用单组 384×384×64 矩阵。依次将 swizzle_size 设为 1、2、4、8，检查哪些输出块仍保留初值。",
-    "repo": "NVIDIA/cutlass",
-    "source": "https://github.com/NVIDIA/cutlass/issues/4082",
-    "paper": "NVIDIA/cutlass #4082",
-    "tags": [
-      "SM90",
-      "CUTLASS",
-      "GroupedGEMM"
-    ],
-    "status": "open",
-    "href": "./#tasks?task=1014",
-    "issue": 4082,
-    "updated": "2026-12-22T10:17:28Z"
-  },
-  {
     "id": 1004,
     "track": "cuda",
     "field": "项目 Issue",
@@ -192,7 +366,9 @@
     "status": "open",
     "href": "./#tasks?task=1004",
     "issue": 211957,
-    "updated": "2026-12-30T14:48:36Z"
+    "updated": "2026-12-30T14:48:36Z",
+    "review": "上游澄清全遮蔽行与 #206817 的短序列用例不同，值得单独验证。",
+    "reviewed": "2026-12-31"
   },
   {
     "id": 3007,
@@ -214,40 +390,46 @@
     "track": "cuda",
     "field": "项目 Issue",
     "discipline": "推理",
-    "title": "SGLang 在推理模式下读取 LayerNorm 版本号失败",
-    "problem": "在 torch.inference_mode() 内创建 FP32LayerNorm 并前向计算，检查版本号异常。再用 assign=True 重载权重，对照无缓存输出。",
+    "title": "对比 SGLang 两种 LayerNorm 缓存修复",
+    "problem": "分别在基线、#63417 和 #63421 上运行 inference_mode 内的 FP32LayerNorm 前向，再用 assign=True 重载权重。记录异常，核对与无缓存实现的输出差异。",
     "repo": "sgl-project/sglang",
     "source": "https://github.com/sgl-project/sglang/issues/63391",
     "paper": "sgl-project/sglang #63391",
     "tags": [
       "SGLang",
       "LayerNorm",
-      "权重重载"
+      "权重重载",
+      "回归验证"
     ],
     "status": "open",
     "href": "./#tasks?task=1003",
     "issue": 63391,
-    "updated": "2026-12-31T02:19:20Z"
+    "updated": "2026-12-31T02:19:20Z",
+    "review": "上游有 #63417 和 #63421 两个候选修复，覆盖范围不同。",
+    "reviewed": "2026-12-31"
   },
   {
     "id": 1007,
     "track": "cuda",
     "field": "项目 Issue",
     "discipline": "模型",
-    "title": "Whisper 英文权重误用多语言解码提示",
-    "problem": "在 L4 上用 TensorRT-LLM 的 PyTorch 后端加载 whisper-base.en，检查是否多出语言和任务标记，并对同一段音频比较两套提示的转写结果。",
+    "title": "对照英文与多语言 Whisper 的提示修复",
+    "problem": "在 L4 上对比 #24981 与基线，用 TensorRT-LLM PyTorch 后端分别加载 whisper-base.en 和 whisper-base。记录解码提示标记和同一组英文语音的词错率。",
     "repo": "NVIDIA/TensorRT-LLM",
     "source": "https://github.com/NVIDIA/TensorRT-LLM/issues/24979",
     "paper": "NVIDIA/TensorRT-LLM #24979",
     "tags": [
       "L4",
       "Whisper",
-      "ASR"
+      "ASR",
+      "回归验证"
     ],
     "status": "open",
     "href": "./#tasks?task=1007",
     "issue": 24979,
-    "updated": "2026-12-30T14:33:54Z"
+    "updated": "2026-12-30T14:33:54Z",
+    "review": "PR #24981 已针对英文提示，缺少不同权重的回归对照。",
+    "reviewed": "2026-12-31"
   },
   {
     "id": 1008,
@@ -267,15 +449,17 @@
     "status": "open",
     "href": "./#tasks?task=1008",
     "issue": 211906,
-    "updated": "2026-12-30T03:45:15Z"
+    "updated": "2026-12-30T03:45:15Z",
+    "review": "A800 上已有明确的维度临界点，可检验跨架构显存变化。",
+    "reviewed": "2026-12-31"
   },
   {
     "id": 1009,
     "track": "cuda",
     "field": "项目 Issue",
     "discipline": "模型",
-    "title": "Gemma 拼接样本后滑窗层的图像掩码错位",
-    "problem": "在 B300 上拼接两个样本，让第二段 position_ids 从零重新计数。对比单独运行时的注意力掩码，检查第二段图像块内部的可见范围。",
+    "title": "验证 Gemma 滑窗掩码修复是否影响独立样本",
+    "problem": "在 B300 上比较 #52512 与基线。将两个图文样本分别独立运行和拼接运行，重置第二段 position_ids，逐项检查图像块内部与跨样本的可见范围。",
     "repo": "huggingface/transformers",
     "source": "https://github.com/huggingface/transformers/issues/52491",
     "paper": "huggingface/transformers #52491",
@@ -283,52 +467,61 @@
       "B300",
       "Gemma3",
       "Gemma4",
-      "多模态"
+      "多模态",
+      "回归验证"
     ],
     "status": "open",
     "href": "./#tasks?task=1009",
     "issue": 52491,
-    "updated": "2026-12-30T15:33:50Z"
+    "updated": "2026-12-30T15:33:50Z",
+    "review": "PR #52512 正在讨论索引域和掩码组合顺序，需要未拼接对照。",
+    "reviewed": "2026-12-31"
   },
   {
     "id": 1010,
     "track": "cuda",
     "field": "项目 Issue",
     "discipline": "推理",
-    "title": "MLA 批量解码把 int64 序列长度读错",
-    "problem": "在 B200 上对同一批 KV 缓存分别传入 int32 和 int64 的长度 [9000, 1000, 3000]，逐条核对输出误差和 NaN。",
+    "title": "验证 MLA 解码对长度和块表类型的检查",
+    "problem": "在 B200 上对照 #11577 与基线，固定长度 [9000, 1000, 3000]，分别把 seq_lens 或 block_tables 改为 int64。记录错误提示，核对全 int32 对照组的结果。",
     "repo": "flashinfer-ai/flashinfer",
     "source": "https://github.com/flashinfer-ai/flashinfer/issues/11535",
     "paper": "flashinfer-ai/flashinfer #11535",
     "tags": [
       "B200",
       "MLA",
-      "KV缓存"
+      "KV缓存",
+      "回归验证"
     ],
     "status": "open",
     "href": "./#tasks?task=1010",
     "issue": 11535,
-    "updated": "2026-12-29T22:07:53Z"
+    "updated": "2026-12-29T22:07:53Z",
+    "review": "PR #11577 提议拒绝非 int32 参数，不应默认要求支持 int64。",
+    "reviewed": "2026-12-31"
   },
   {
     "id": 1011,
     "track": "cuda",
     "field": "项目 Issue",
     "discipline": "训练",
-    "title": "开启序列并行后 LoRA 副本的梯度不一致",
-    "problem": "在各张量并行进程复制的 nn.Linear 上启用 LoRA，对比单卡与多卡一次反向后的梯度，检查各副本是否只累计了本地序列的贡献。",
+    "title": "验证序列并行下的 LoRA 梯度归并",
+    "problem": "对比 #11087 与基线，在复制的 nn.Linear 上启用 LoRA。固定全局批次，分别使用一张和两张 GPU，核对各副本的适配器梯度及一次更新后的权重。",
     "repo": "NVIDIA/Megatron-LM",
     "source": "https://github.com/NVIDIA/Megatron-LM/issues/11086",
     "paper": "NVIDIA/Megatron-LM #11086",
     "tags": [
       "LoRA",
       "张量并行",
-      "序列并行"
+      "序列并行",
+      "回归验证"
     ],
     "status": "open",
     "href": "./#tasks?task=1011",
     "issue": 11086,
-    "updated": "2026-12-29T19:51:13Z"
+    "updated": "2026-12-29T19:51:13Z",
+    "review": "PR #11087 已提出梯度求和修复，需要多卡数值验证。",
+    "reviewed": "2026-12-31"
   },
   {
     "id": 1012,
@@ -349,15 +542,17 @@
     "status": "open",
     "href": "./#tasks?task=1012",
     "issue": 2696,
-    "updated": "2026-12-09T22:13:54Z"
+    "updated": "2026-12-09T22:13:54Z",
+    "review": "上游只报告特定 PCIe 拓扑，双卡与三卡趋势仍需交叉验证。",
+    "reviewed": "2026-12-31"
   },
   {
     "id": 1013,
     "track": "cuda",
     "field": "项目 Issue",
     "discipline": "模型",
-    "title": "LLaVA 将文本变长参数传给了视觉编码器",
-    "problem": "在 B300 上固定图像，分别传入和省略文本的 cu_seq_lens_q/k 与 max_length_q/k，对比 CLIP 视觉特征是否随文本分段而变。",
+    "title": "构建 LLaVA 图文分段隔离测试",
+    "problem": "在 B300 上固定图像，只改变文本 cu_seq_lens_q/k 和 max_length_q/k，核对 CLIP 特征。保留独立图像编码作基线，为 MultimodalMixin 的后续改动提供测试。",
     "repo": "huggingface/transformers",
     "source": "https://github.com/huggingface/transformers/issues/52490",
     "paper": "huggingface/transformers #52490",
@@ -365,52 +560,61 @@
       "B300",
       "LLaVA",
       "CLIP",
-      "FlashAttention"
+      "FlashAttention",
+      "回归验证"
     ],
     "status": "open",
     "href": "./#tasks?task=1013",
     "issue": 52490,
-    "updated": "2026-12-30T15:26:16Z"
+    "updated": "2026-12-30T15:26:16Z",
+    "review": "维护者希望等待 MultimodalMixin，当前更适合构建跨模态回归样例。",
+    "reviewed": "2026-12-31"
   },
   {
     "id": 1015,
     "track": "cuda",
     "field": "项目 Issue",
     "discipline": "训练",
-    "title": "变长训练持续缓存不同尺寸的因果掩码",
-    "problem": "在未融合注意力路径依次输入不同序列长度，记录默认掩码缓存条目及 CUDA 已分配显存。重复相同长度作为对照，检查清理缓存后的占用。",
+    "title": "比较两种因果掩码缓存上限策略",
+    "problem": "在未融合注意力路径回放变长序列，比较基线、#4205 和 #4206。跟踪条目数、显存峰值、再次访问被淘汰长度时的耗时及输出误差。",
     "repo": "NVIDIA/TransformerEngine",
     "source": "https://github.com/NVIDIA/TransformerEngine/issues/4204",
     "paper": "NVIDIA/TransformerEngine #4204",
     "tags": [
       "动态序列",
       "显存",
-      "Attention"
+      "Attention",
+      "回归验证"
     ],
     "status": "open",
     "href": "./#tasks?task=1015",
     "issue": 4204,
-    "updated": "2026-12-29T05:58:41Z"
+    "updated": "2026-12-29T05:58:41Z",
+    "review": "#4205 和 #4206 均提出限制缓存，需要比较淘汰策略。",
+    "reviewed": "2026-12-31"
   },
   {
     "id": 1016,
     "track": "cuda",
     "field": "项目 Issue",
     "discipline": "推理",
-    "title": "显式指定 KV 缓存后 vLLM 仍按显存比例拦截启动",
-    "problem": "在有显存预留的 6 GiB GPU 上部署 Qwen2.5-Coder-1.5B-Instruct，固定 KV 缓存为 857306112 字节，比较默认利用率与 0.80 下的启动检查。",
+    "title": "验证固定 KV 缓存下的 vLLM 启动边界",
+    "problem": "在有预留显存的 6 GiB GPU 上对比 #79278 和基线。用 Qwen2.5-Coder-1.5B-Instruct 固定缓存为 857306112 字节，比较默认利用率和 0.80，再验证显存不足时的报错。",
     "repo": "vllm-project/vllm",
     "source": "https://github.com/vllm-project/vllm/issues/79142",
     "paper": "vllm-project/vllm #79142",
     "tags": [
       "WSL2",
       "Qwen2.5-Coder",
-      "KV缓存"
+      "KV缓存",
+      "回归验证"
     ],
     "status": "open",
     "href": "./#tasks?task=1016",
     "issue": 79142,
-    "updated": "2026-12-30T18:38:17Z"
+    "updated": "2026-12-31T06:17:54Z",
+    "review": "#79278 提出跳过比例检查，DGX Spark 也有复现。",
+    "reviewed": "2026-12-31"
   },
   {
     "id": 1017,
@@ -431,47 +635,55 @@
     "status": "open",
     "href": "./#tasks?task=1017",
     "issue": 2685,
-    "updated": "2026-12-09T12:28:14Z"
+    "updated": "2026-12-09T12:28:14Z",
+    "review": "有八卡链路与通信计数器证据，仍需独立复测。",
+    "reviewed": "2026-12-31"
   },
   {
     "id": 1018,
     "track": "cuda",
     "field": "项目 Issue",
     "discipline": "模型",
-    "title": "导入 Llama 配置后旋转位置编码基数被重置",
-    "problem": "用 rope_theta=500000 建立小型 Llama 并转换同一份权重，检查 rotary_emb_base 是否回退到 10000，对比两个实现的 logits 和首选词元。",
+    "title": "验证 Llama RoPE 基数的跨版本转换",
+    "problem": "对照 #3324 与基线，用旧版 rope_theta 和新版 rope_parameters 两种形式设置 500000，转换同一组权重，核对 rotary_emb_base、logits 和首选词元。",
     "repo": "Dao-AILab/flash-attention",
     "source": "https://github.com/Dao-AILab/flash-attention/issues/3323",
     "paper": "Dao-AILab/flash-attention #3323",
     "tags": [
       "Llama3",
       "CodeLlama",
-      "RoPE"
+      "RoPE",
+      "回归验证"
     ],
     "status": "open",
     "href": "./#tasks?task=1018",
     "issue": 3323,
-    "updated": "2026-12-07T19:56:36Z"
+    "updated": "2026-12-07T19:56:36Z",
+    "review": "#3324 已提出保留配置的修复，应验证不同 Transformers 版本。",
+    "reviewed": "2026-12-31"
   },
   {
     "id": 1019,
     "track": "cuda",
     "field": "项目 Issue",
     "discipline": "训练",
-    "title": "冻结权重后 Transformer Engine 丢失偏置梯度",
-    "problem": "在高精度反向路径冻结 Linear 或 LayerNormLinear 的权重，只训练偏置。对比显式外加偏置的梯度和更新值，复核 LayerNormMLP 的第二层。",
+    "title": "验证冻结权重时偏置梯度修复的覆盖范围",
+    "problem": "对照 #4125 与基线，在高精度反向路径分别冻结 Linear、LayerNormLinear 和 LayerNormMLP 第二层的权重。与显式外加偏置比较梯度和一次更新结果。",
     "repo": "NVIDIA/TransformerEngine",
     "source": "https://github.com/NVIDIA/TransformerEngine/issues/4124",
     "paper": "NVIDIA/TransformerEngine #4124",
     "tags": [
       "BitFit",
       "Linear",
-      "微调"
+      "微调",
+      "回归验证"
     ],
     "status": "open",
     "href": "./#tasks?task=1019",
     "issue": 4124,
-    "updated": "2026-12-16T17:06:59Z"
+    "updated": "2026-12-16T17:06:59Z",
+    "review": "#4125 已针对偏置梯度提交修复，需跨模块验证。",
+    "reviewed": "2026-12-31"
   },
   {
     "id": 1020,
@@ -491,7 +703,9 @@
     "status": "open",
     "href": "./#tasks?task=1020",
     "issue": 3404,
-    "updated": "2026-12-23T16:56:10Z"
+    "updated": "2026-12-23T16:56:10Z",
+    "review": "有明确的前导全遮蔽块用例，未关联修复。",
+    "reviewed": "2026-12-31"
   },
   {
     "id": 1021,
@@ -511,27 +725,32 @@
     "status": "open",
     "href": "./#tasks?task=1021",
     "issue": 2676,
-    "updated": "2026-12-09T14:46:48Z"
+    "updated": "2026-12-09T14:46:48Z",
+    "review": "有提交级别的性能回退定位，适合控制绑核后复测。",
+    "reviewed": "2026-12-31"
   },
   {
     "id": 1022,
     "track": "cuda",
     "field": "项目 Issue",
     "discipline": "训练",
-    "title": "MLA 查询归一化梯度被重复求和",
-    "problem": "关闭序列并行并使用独立 q_layernorm，在不同张量并行规模下运行同一批数据，对照单卡检查权重梯度是否随并行度放大。",
+    "title": "验证 MLA 梯度修复是否消除并行度倍增",
+    "problem": "在 #11027 和基线上禁用序列并行，使用独立 q_layernorm。固定全局批次，比较张量并行度 1、2、4 时的权重梯度比和最大误差。",
     "repo": "NVIDIA/Megatron-LM",
     "source": "https://github.com/NVIDIA/Megatron-LM/issues/11026",
     "paper": "NVIDIA/Megatron-LM #11026",
     "tags": [
       "MLA",
       "张量并行",
-      "LayerNorm"
+      "LayerNorm",
+      "回归验证"
     ],
     "status": "open",
     "href": "./#tasks?task=1022",
     "issue": 11026,
-    "updated": "2026-12-30T00:04:30Z"
+    "updated": "2026-12-30T00:04:30Z",
+    "review": "#11027 已提出修复，需量化不同并行规模的梯度误差。",
+    "reviewed": "2026-12-31"
   },
   {
     "id": 1023,
@@ -551,27 +770,32 @@
     "status": "open",
     "href": "./#tasks?task=1023",
     "issue": 13368,
-    "updated": "2026-12-27T22:24:06Z"
+    "updated": "2026-12-27T22:24:06Z",
+    "review": "讨论指出可能与 #12675 同源，缩放布局仍可单独验证。",
+    "reviewed": "2026-12-31"
   },
   {
     "id": 1024,
     "track": "cuda",
     "field": "项目 Issue",
     "discipline": "算子",
-    "title": "Hopper 分组矩阵乘在特定布局下卡住或算错",
-    "problem": "用 16 位输入和 1×1 集群运行 CuTe DSL 示例，分别设置 A 为 M 主序或 B 为 N 主序。对 128×128 分块设置超时，再缩小分块核对矩阵 C。",
+    "title": "在 Hopper 实测 CuTe 分组矩阵乘修复",
+    "problem": "用 H100 或 H200 对比 #4114 与基线。使用 16 位输入、1×1 集群，分别设置 A 为 M 主序或 B 为 N 主序。为 128×128 分块设超时，再用较小分块检查 C，保留 K 主序对照。",
     "repo": "NVIDIA/cutlass",
     "source": "https://github.com/NVIDIA/cutlass/issues/4109",
     "paper": "NVIDIA/cutlass #4109",
     "tags": [
       "Hopper",
       "CuTeDSL",
-      "GroupedGEMM"
+      "GroupedGEMM",
+      "回归验证"
     ],
     "status": "open",
     "href": "./#tasks?task=1024",
     "issue": 4109,
-    "updated": "2026-12-22T10:07:19Z"
+    "updated": "2026-12-22T10:07:19Z",
+    "review": "#4114 的作者已验证 PTX，明确征求 Hopper 实测。",
+    "reviewed": "2026-12-31"
   },
   {
     "id": 2002,
@@ -1044,5 +1268,490 @@
     "tags": [],
     "status": "open",
     "href": "./#tasks?task=6"
+  },
+  {
+    "id": 1026,
+    "track": "cuda",
+    "field": "项目 Issue",
+    "discipline": "模型",
+    "title": "让 Kolibri 1.1 稀疏推理支持 RTX PRO 6000",
+    "problem": "在 SM120 上复现 2.0.0 插件启动检查。验证稀疏注意力内核和依赖兼容性，并在固定提示集上与 H100 的 FP8 输出对照。",
+    "repo": "Aleph-Alpha/aleph-alpha-inference",
+    "source": "https://github.com/Aleph-Alpha/aleph-alpha-inference/issues/13",
+    "paper": "Aleph-Alpha/aleph-alpha-inference #13",
+    "tags": [
+      "SM120",
+      "RTX PRO 6000",
+      "FP8"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=1026",
+    "issue": 13,
+    "updated": "2026-11-29T16:38:34Z",
+    "cuda": "missing",
+    "review": "插件 2.0.0 明确拒绝 12.0，仅允许 SM90 和 10.x。评论中的 GB10 改法针对 SM121。",
+    "reviewed": "2026-12-31",
+    "subject": "Kolibri-1.1 sparse attention"
+  },
+  {
+    "id": 1027,
+    "track": "cuda",
+    "field": "项目 Issue",
+    "discipline": "算子",
+    "title": "降低 FlashMLA 稀疏解码的单块共享内存需求",
+    "problem": "在 RTX PRO 6000 上记录各内核每块申请的共享内存，缩小分块或流水线级数。对照参考实现检查结果、启动状态和吞吐。",
+    "repo": "deepseek-ai/FlashMLA",
+    "source": "https://github.com/deepseek-ai/FlashMLA/issues/124",
+    "paper": "deepseek-ai/FlashMLA #124",
+    "tags": [
+      "SM120",
+      "MLA",
+      "RTX PRO 6000"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=1027",
+    "issue": 124,
+    "updated": "2026-10-01T10:11:54Z",
+    "cuda": "limited",
+    "review": "评论实测 2026-09-30 版本可编译，稀疏解码的共享内存计划超过 SM120 的每块 100 KB 上限。",
+    "reviewed": "2026-12-31",
+    "subject": "FlashMLA sparse decode"
+  },
+  {
+    "id": 1029,
+    "track": "cuda",
+    "field": "项目 Issue",
+    "discipline": "模型",
+    "title": "验证 Nemotron 语音模型的双卡张量切分",
+    "problem": "在两张 16 GB RTX 5060 Ti 上加载 Nemotron-3.5-Transcribe-30B-A4B-GGUF，记录实际切分模式。将张量切分与逐层切分的转录结果、显存和延时对照。",
+    "repo": "unslothai/unsloth",
+    "source": "https://github.com/unslothai/unsloth/issues/19515",
+    "paper": "unslothai/unsloth #19515",
+    "tags": [
+      "RTX 5060 Ti",
+      "GGUF",
+      "MoE"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=1029",
+    "issue": 19515,
+    "updated": "2026-12-28T05:24:21Z",
+    "cuda": "limited",
+    "review": "上游确认 llama.cpp 尚无 nemotron_h_moe 张量切分。Studio 的 #19788 已改为逐层切分回退。",
+    "reviewed": "2026-12-31",
+    "subject": "Nemotron-H MoE tensor split"
+  },
+  {
+    "id": 1030,
+    "track": "cuda",
+    "field": "项目 Issue",
+    "discipline": "模型",
+    "title": "为 GPT-OSS 的 CUDA 后端实现交替滑窗与全注意力",
+    "problem": "用超过 128 个词元的输入逐层比较 CPU 和 CUDA 输出。确保偶数层使用窗口、奇数层保留全部历史，并核对逐词元解码结果。",
+    "repo": "jamesburton/dotLLM",
+    "source": "https://github.com/jamesburton/dotLLM/issues/366",
+    "paper": "jamesburton/dotLLM #366",
+    "tags": [
+      "GPT-OSS",
+      "CUDA",
+      "SWA"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=1030",
+    "issue": 366,
+    "updated": "2026-08-12T16:44:18Z",
+    "cuda": "missing",
+    "review": "原帖列出 CPU 已读取 SlidingWindowPattern，而 CUDA 路径对每层使用同一窗口。",
+    "reviewed": "2026-12-31",
+    "subject": "GPT-OSS alternating attention"
+  },
+  {
+    "id": 1031,
+    "track": "cuda",
+    "field": "项目 Issue",
+    "discipline": "算子",
+    "title": "避免 RTX 5090 的动态 FP8 矩阵乘回退到朴素内核",
+    "problem": "在 RTX 5090 上用转置 B 和 E4M3 输入跟踪实际派发。比较现有回退、cuBLASLt 路径和 BF16 基线的误差及吞吐。",
+    "repo": "modular/modular",
+    "source": "https://github.com/modular/modular/issues/6570",
+    "paper": "modular/modular #6570",
+    "tags": [
+      "RTX 5090",
+      "FP8",
+      "cuBLASLt"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=1031",
+    "issue": 6570,
+    "updated": "2026-11-12T17:05:12Z",
+    "cuda": "limited",
+    "review": "跟踪帖中的运行日志显示该配置选择 Naive MATMUL；评论中有转向 cuBLASLt 的补丁建议。",
+    "reviewed": "2026-12-31",
+    "subject": "matmul_dynamic_scaled_fp8"
+  },
+  {
+    "id": 1032,
+    "track": "cuda",
+    "field": "项目 Issue",
+    "discipline": "推理",
+    "title": "定位 RTX PRO 4000 上 NVFP4 逐行缩放的启动失败",
+    "problem": "在 Windows 11 上对照 Qwen3.6-35B-A3B 的 NVFP4 和可运行的 FP8 路径。定位首个不支持的缩放调用，验证替代路径的输出和显存。",
+    "repo": "FlashML-org/FreeToken",
+    "source": "https://github.com/FlashML-org/FreeToken/issues/277",
+    "paper": "FlashML-org/FreeToken #277",
+    "tags": [
+      "SM120",
+      "NVFP4",
+      "RTX PRO 4000"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=1032",
+    "issue": 277,
+    "updated": "2026-08-29T15:36:04Z",
+    "cuda": "limited",
+    "review": "原帖的引擎 0.1.2+g816c324d0 报告设备不支持逐行缩放；同一 GPU 可运行 FP8。",
+    "reviewed": "2026-12-31",
+    "subject": "NVFP4 rowwise scaling"
+  },
+  {
+    "id": 1033,
+    "track": "cuda",
+    "field": "项目 Issue",
+    "discipline": "算子",
+    "title": "验证非连续 I64 张量复制的 CUDA 支持",
+    "problem": "在 RTX 3080 Ti 上对比 #35454 与基线，测试转置和置换后的 I64 输入。对 CONT、DUP 逐元素核对 19×37 张量，检查能力查询与执行是否一致。",
+    "repo": "ggml-org/llama.cpp",
+    "source": "https://github.com/ggml-org/llama.cpp/issues/34680",
+    "paper": "ggml-org/llama.cpp #34680",
+    "tags": [
+      "SM86",
+      "I64",
+      "CONT",
+      "DUP"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=1033",
+    "issue": 34680,
+    "updated": "2026-12-14T10:32:45Z",
+    "cuda": "limited",
+    "review": "原帖的 0f8f3d7b 宣称支持，执行却报 i64 to i64 不支持；关联 PR #35454 仍开放。",
+    "reviewed": "2026-12-31",
+    "subject": "ggml_cuda_cpy I64"
+  },
+  {
+    "id": 1035,
+    "track": "cuda",
+    "field": "项目 Issue",
+    "discipline": "编译",
+    "title": "验证 IREE 的 SM120 目标配置与 PTX 版本",
+    "problem": "用同一份 MLIR 测试 sm_120 目标和 +ptx87 开关，区分编译、加载与实际运行。用真实 RTX 50 系列卡核对结果。",
+    "repo": "iree-org/iree",
+    "source": "https://github.com/iree-org/iree/issues/24477",
+    "paper": "iree-org/iree #24477",
+    "tags": [
+      "SM120",
+      "PTX 8.7",
+      "IREE"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=1035",
+    "issue": 24477,
+    "updated": "2026-05-21T15:12:57Z",
+    "cuda": "limited",
+    "review": "报告中的本地改动可通过编译，仍需 SM120 实测；#24523 针对的是 SM121。",
+    "reviewed": "2026-12-31",
+    "subject": "IREE sm_120 target"
+  },
+  {
+    "id": 1036,
+    "track": "cuda",
+    "field": "项目 Issue",
+    "discipline": "模型",
+    "title": "让 LocateAnything 在 RTX 5090 上正确选择 SDPA",
+    "problem": "在 CUDA 13.0 下分别设置 sdpa 和 magi，跟踪训练时实际调用的注意力内核。以短图文样本验证 SDPA 前向输出及反向梯度。",
+    "repo": "NVlabs/Eagle",
+    "source": "https://github.com/NVlabs/Eagle/issues/87",
+    "paper": "NVlabs/Eagle #87",
+    "tags": [
+      "RTX 5090",
+      "SDPA",
+      "MagiAttention"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=1036",
+    "issue": 87,
+    "updated": "2026-09-25T09:31:29Z",
+    "cuda": "limited",
+    "review": "报告中即使选择 sdpa 仍触发 flex_flash_attn 仅支持 SM90 的断言，需核对配置传递。",
+    "reviewed": "2026-12-31",
+    "subject": "LocateAnything SDPA"
+  },
+  {
+    "id": 1037,
+    "track": "cuda",
+    "field": "项目 Issue",
+    "discipline": "算子",
+    "title": "核验 SoulX 的 FP4 矩阵乘是否包含 B200 内核",
+    "problem": "在 B200 上单独调用量化和矩阵乘，核对 lightx2v_kernel 编译目标和实际派发。在相同输入上与 BF16 基线对照。",
+    "repo": "Soul-AILab/SoulX-LiveAct",
+    "source": "https://github.com/Soul-AILab/SoulX-LiveAct/issues/16",
+    "paper": "Soul-AILab/SoulX-LiveAct #16",
+    "tags": [
+      "B200",
+      "SM100",
+      "NVFP4"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=1037",
+    "issue": 16,
+    "updated": "2026-05-29T09:33:07Z",
+    "cuda": "unknown",
+    "review": "文档列出 B200，报告中的源码指向 SM120 且运行报缺少内核镜像，仍需确认依赖版本。",
+    "reviewed": "2026-12-31",
+    "subject": "SoulX NVFP4 GEMM"
+  },
+  {
+    "id": 1038,
+    "track": "cuda",
+    "field": "项目 Issue",
+    "discipline": "算子",
+    "title": "验证 causal-conv1d 在 RTX 5070 上的原生构建",
+    "problem": "核对发布包与源码构建的 CUDA 目标，在 WSL2 和 PyTorch 2.11.0+cu128 上使用 Mamba2(d_model=64) 验证前向与梯度，记录是否有可用内核。",
+    "repo": "Dao-AILab/causal-conv1d",
+    "source": "https://github.com/Dao-AILab/causal-conv1d/issues/137",
+    "paper": "Dao-AILab/causal-conv1d #137",
+    "tags": [
+      "SM120",
+      "RTX 5070",
+      "Mamba2"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=1038",
+    "issue": 137,
+    "updated": "2026-11-21T20:56:03Z",
+    "cuda": "limited",
+    "review": "原帖报告缺少内核镜像并给出本地 SM120 构建结果，尚需区分发布包与当前源码。",
+    "reviewed": "2026-12-31",
+    "subject": "causal-conv1d sm_120 wheel"
+  },
+  {
+    "id": 4002,
+    "track": "cuda",
+    "field": "适配验证",
+    "discipline": "模型",
+    "title": "给 Muse Spark 路由专家补齐 LoRA 对照",
+    "problem": "从单层 MoE 构造两专家小样本，以 qkv_proj 的 LoRA 加载为对照。检查路由专家权重是否被忽略、报错或实际生效。固定路由，逐专家比对合并权重参考值，区分单层检查与整模验证。",
+    "subject": "Muse Spark Open · Expert LoRA",
+    "source": "https://github.com/vllm-project/vllm/blob/dabe2a512f5d57022c129a61c67e48a7ddb8c6ad/docs/models/supported_models.md#L880-L882",
+    "paper": "vllm-project/vllm · Muse Spark Open · Expert LoRA",
+    "repo": "vllm-project/vllm",
+    "tags": [
+      "NVFP4",
+      "MoE",
+      "LoRA"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=4002",
+    "cuda": "missing",
+    "review": "vLLM 在 NVIDIA 上允许对 qkv_proj 和 o_proj 应用 LoRA，但明确未覆盖路由专家。",
+    "reviewed": "2026-12-31"
+  },
+  {
+    "id": 4004,
+    "track": "cuda",
+    "field": "适配验证",
+    "discipline": "算子",
+    "title": "为 rmsnorm v1 补充 CUDA 后端或显式回退",
+    "problem": "对比 v1 的 CPU 结果、layer-norm 的 CUDA RMS 路径及新实现。固定 epsilon，覆盖 1024、4096 和非对齐隐藏维度，核对 FP32 参考、输出误差与后端选择，禁止把隐式 CPU 拷贝算成加速。",
+    "subject": "RMSNorm · Hub v1",
+    "source": "https://github.com/huggingface/kernels-community/blob/875c79b92d57931fedc9f40ec87e785835efe032/rmsnorm/build.toml",
+    "paper": "huggingface/kernels-community · RMSNorm · Hub v1",
+    "repo": "huggingface/kernels-community",
+    "tags": [
+      "RMSNorm",
+      "CPU",
+      "XPU"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=4004",
+    "cuda": "missing",
+    "review": "rmsnorm v1 构建清单仅列 CPU 与 XPU。独立的 layer-norm 包已有 CUDA 实现，可作为对照。",
+    "reviewed": "2026-12-31"
+  },
+  {
+    "id": 4005,
+    "track": "cuda",
+    "field": "适配验证",
+    "discipline": "算子",
+    "title": "给 Hub GPTQ v1 的 INT4 GEMM 增加 CUDA 对照",
+    "problem": "固定打包顺序、分组和零点，以 gemm_int4_forward 的 CPU 结果为基准。先逐元素核对解包，再测试 M=1 和 M=128；分别报告误差、拷贝与核耗时，附实际加载的包版本。",
+    "subject": "GPTQ INT4 GEMM · Hub v1",
+    "source": "https://github.com/huggingface/kernels-community/blob/875c79b92d57931fedc9f40ec87e785835efe032/quantization-gptq/build.toml",
+    "paper": "huggingface/kernels-community · GPTQ INT4 GEMM · Hub v1",
+    "repo": "huggingface/kernels-community",
+    "tags": [
+      "GPTQ",
+      "INT4",
+      "CPU"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=4005",
+    "cuda": "missing",
+    "review": "仅此 Hub v1 包的构建清单明确只列 CPU；不能据此判断其他 GPTQ 实现。",
+    "reviewed": "2026-12-31"
+  },
+  {
+    "id": 4006,
+    "track": "cuda",
+    "field": "适配验证",
+    "discipline": "算子",
+    "title": "Hub 4-bit GEMM 如何兼容 CUDA 权重布局？",
+    "problem": "固定量化码本和每块缩放，构造正负值、零与末块输入。对照 gemm_4bit_forward 的 CPU 结果，检查 CUDA 权重重排和解码误差；单列首次转换开销。",
+    "subject": "BitsAndBytes 4-bit GEMM · Hub v1",
+    "source": "https://github.com/huggingface/kernels-community/blob/875c79b92d57931fedc9f40ec87e785835efe032/quantization-bitsandbytes/build.toml",
+    "paper": "huggingface/kernels-community · BitsAndBytes 4-bit GEMM · Hub v1",
+    "repo": "huggingface/kernels-community",
+    "tags": [
+      "4-bit",
+      "CPU",
+      "GEMM"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=4006",
+    "cuda": "missing",
+    "review": "仅 kernels-community/quantization-bitsandbytes v1 声明 CPU 后端；不指上游 bitsandbytes。",
+    "reviewed": "2026-12-31"
+  },
+  {
+    "id": 4008,
+    "track": "cuda",
+    "field": "适配验证",
+    "discipline": "算子",
+    "title": "在 T4 验证 FlashAttention 局部掩码",
+    "problem": "在 T4 上用 FP16、head_dim=64 和窗口 128，覆盖长度 127、128、129。对照显式掩码的 PyTorch 参考，检查前向、梯度及跨窗口泄漏；没有实现时保留明确的回退记录。",
+    "subject": "FlashAttention Turing · Local mask",
+    "source": "https://github.com/ssiu/flash-attention-turing#features",
+    "paper": "ssiu/flash-attention-turing · FlashAttention Turing · Local mask",
+    "repo": "ssiu/flash-attention-turing",
+    "tags": [
+      "T4",
+      "SM75",
+      "FP16"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=4008",
+    "cuda": "missing",
+    "review": "Turing 专用分支支持因果掩码，但明确未实现 local mask。范围仅限此分支。",
+    "reviewed": "2026-12-31"
+  },
+  {
+    "id": 4009,
+    "track": "cuda",
+    "field": "适配验证",
+    "discipline": "算子",
+    "title": "Hopper 上显式 MXFP8 请求会静默降级吗？",
+    "problem": "在 H100 上固定量化配置，分别启用和关闭 VLLM_STRICT_QUANT_SCHEME。对比自动派发和显式 Humming 后端，记录初始化结果、实际激活类型及日志；若回退成功，再与 BF16 比较误差。",
+    "subject": "Humming · MXFP8 activations",
+    "source": "https://github.com/vllm-project/vllm/blob/dabe2a512f5d57022c129a61c67e48a7ddb8c6ad/docs/features/quantization/README.md#L85-L95",
+    "paper": "vllm-project/vllm · Humming · MXFP8 activations",
+    "repo": "vllm-project/vllm",
+    "tags": [
+      "H100",
+      "SM90",
+      "MXFP8"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=4009",
+    "cuda": "missing",
+    "review": "vLLM 明确说明 Hopper 上 Humming 不支持显式 MXFP8 激活；自动选择和严格模式可能不同。",
+    "reviewed": "2026-12-31"
+  },
+  {
+    "id": 4011,
+    "track": "cuda",
+    "field": "适配验证",
+    "discipline": "模型",
+    "title": "检查 Qwen2.5 Coder 7B 自动分配是否走完整 CUDA 路径",
+    "problem": "对同一检查点比较 device_map=auto 和显式 CUDA，固定分词器与代码补全输入。逐层记录设备映射、主机拷贝和贪心输出；若显存不足，区分加载失败与运行时回退。",
+    "subject": "Qwen2.5 Coder 7B Instruct",
+    "source": "https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct",
+    "paper": "QwenLM/Qwen3-Coder · Qwen2.5 Coder 7B Instruct",
+    "repo": "QwenLM/Qwen3-Coder",
+    "tags": [
+      "代码补全",
+      "前缀缓存",
+      "单卡"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=4011",
+    "cuda": "unknown",
+    "review": "模型卡使用 Transformers 自动分配设备，未明确此 7B 指令版的 CUDA 配置。",
+    "reviewed": "2026-12-31"
+  },
+  {
+    "id": 4013,
+    "track": "cuda",
+    "field": "适配验证",
+    "discipline": "模型",
+    "title": "GLM 5.4 在 Hopper 上如何选择量化权重？",
+    "problem": "按 vLLM 配方核对 Hopper 与 Blackwell 对应权重。固定版本、并行度和文本样本，分别记录加载检查、实际矩阵乘后端及生成偏差；报告回退或拒绝原因，将不同卡型的性能分开列出。",
+    "subject": "GLM 5.4",
+    "source": "https://recipes.vllm.ai/zai-org/GLM-5.4",
+    "paper": "zai-org/GLM-5 · GLM 5.4",
+    "repo": "zai-org/GLM-5",
+    "tags": [
+      "MXFP8",
+      "DSA",
+      "Blackwell"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=4013",
+    "cuda": "limited",
+    "review": "默认 MXFP8 权重可在 Blackwell 上运行，Hopper 的推荐权重格式不同。",
+    "reviewed": "2026-12-31"
+  },
+  {
+    "id": 4014,
+    "track": "cuda",
+    "field": "适配验证",
+    "discipline": "模型",
+    "title": "预填充与解码分离是否改善长文本首词时延？",
+    "problem": "在 GB200 上按官方纯文本配置复现 TP4 和 1P1D。固定总卡时预算、输入长度分布和请求速率，分别记录首词时延分位数、缓存传输量及每卡吞吐。对照贪心输出，说明网络拓扑与调度差异。",
+    "subject": "DeepSeek V4.1 Flash",
+    "source": "https://recipes.vllm.ai/deepseek-ai/DeepSeek-V4.1-Flash",
+    "paper": "vllm-project/vllm · DeepSeek V4.1 Flash",
+    "repo": "vllm-project/vllm",
+    "tags": [
+      "MoE",
+      "GB200",
+      "DSpark"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=4014",
+    "cuda": "limited",
+    "review": "vLLM 在 GB200 上验证的 TP4 和 1P1D 配置只覆盖纯文本。",
+    "reviewed": "2026-12-31"
+  },
+  {
+    "id": 4015,
+    "track": "cuda",
+    "field": "适配验证",
+    "discipline": "模型",
+    "title": "Kimi K3 的并行切分如何影响各卡显存峰值？",
+    "problem": "锁定 CUDA 13 镜像和 8 张 GB300，在支持的切分范围内比较两组张量与流水线并行配置。固定总并发、上下文和解码长度，核对生成结果并逐卡记录峰值、空闲时间及首词时延。",
+    "subject": "Kimi K3",
+    "source": "https://recipes.vllm.ai/moonshotai/Kimi-K3",
+    "paper": "moonshotai/Kimi-K3 · Kimi K3",
+    "repo": "moonshotai/Kimi-K3",
+    "tags": [
+      "MXFP4",
+      "MoE",
+      "GB300"
+    ],
+    "status": "open",
+    "href": "./#tasks?task=4015",
+    "cuda": "limited",
+    "review": "该 vLLM 方案要求至少 8 张 GB300，专用镜像仅提供 CUDA 13 构建。",
+    "reviewed": "2026-12-31"
   }
 ]

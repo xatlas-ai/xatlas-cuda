@@ -4,14 +4,33 @@
 
 这里收集 NVIDIA GPU 上值得复现的工程问题、算子实现和研究工作。先选定卡型与负载，核对原始来源，再用可复现的实验说明哪些结论成立。
 
-- [tasks.json](tasks.json) 是任务索引。每条任务都有固定的正整数 ID、来源、待验证问题与站内直达链接。4–6 保留自 Infra；1000、2000、3000 段依次用于上游 Issue、工程实践和论文复现。不要复用已有编号。
+- [tasks.json](tasks.json) 仅列开放任务。4–6 保留自 Infra；1000、2000、3000、4000 段依次用于上游 Issue、工程实践、论文复现和适配验证。归档记录保存在 catalog 的 `archive`，保留原编号和[任务链接](https://xatlas-ai.github.io/xatlas-cuda/#tasks?task=1014)，不可复用。
 - [catalog.json](catalog.json) 收录模型、算子、仓库、工程经验、论文与推理基线。模型卡和实现链接供核查，不代表已在所有 GPU 上实测。排行榜采用 [MLPerf Inference](https://github.com/mlcommons/inference_results_v6.1) 公开结果，按工作负载、精度档、卡数和提交方分组，单位为系统总吞吐。
 - 更新任务或资料时，请在 [assets/en.json](assets/en.json) 同步维护中文原文到英文的映射，同一句话只需翻译一次。检索同时匹配两种语言，切换显示语言不改变原始链接和筛选值。界面用语见 [assets/locale.js](assets/locale.js)。
 - [mcp/](mcp/) 提供本地 stdio 服务。查询与草稿不需要 GitHub 账号；提交 Issue 或 PR 时使用自己的 GitHub 账号。
 - [Atlas Commons](https://github.com/xatlas-ai/atlas-commons/tree/main/hub/cuda) 管理首页和 Infra 入口。当前仓库使用 GitHub Pages 发布 main 根目录，管理社区内页、所有公开任务及资料。页面样式与图标沿用 [Ascend Atlas 的 MIT 授权](LICENSE-Ascend-Atlas.txt)。
 
+## 收录标准
+
+[CUDA 待适配任务](https://xatlas-ai.github.io/xatlas-cuda/#tasks?cuda=missing) · [模型缺口](https://xatlas-ai.github.io/xatlas-cuda/#models?cuda=missing) · [双平台算子](https://xatlas-ai.github.io/xatlas-cuda/#operators?platform=both) · [相关仓库](https://xatlas-ai.github.io/xatlas-cuda/#projects?cuda=missing)
+
+每条模型或算子记录要有上游项目、可核验的来源（`proof`）、核查日期（`checked`）、适用范围（`note`）与具体的验证方向。按模型版本、后端、卡型或算子重载区分证据，不能把局部结论推广到整个项目。仓库按关联条目和任务筛选，状态可重叠。
+
+| CUDA 标签 | 收录依据 |
+| --- | --- |
+| 已适配 · supported | 至少有一个对应的实现、构建目标、显式 CUDA 注册或官方运行方案。未保证任意形状、精度、GPU 或安装包均可用。 |
+| 受限 · limited | 已有路径，但有具体的硬件、布局、版本、精度或回退限制。区分已验证的配置和硬性最低要求。 |
+| 待适配 · missing | 原始资料明确列出缺失功能、阻塞或新增支持请求。必须指明具体路径，关联可复现的任务。 |
+| 待核实 · unknown | 资料不足或互相矛盾。先补版本、设备和运行证据，不能直接判定未适配。 |
+
+- **模型**：核对发布方、型号、参数规模、精度和变体。Hugging Face 与魔搭的命名可不同；按文件和配置核对，原帖未标快照时注明复现选用的样本。记录权重、输入、缓存的实际设备及是否卸载。
+- **算子**：按接口、实现或具体重载收录。双平台表示有资料页或可对照实现；`relation`、`scopeType` 说明对应关系，不等于两边都有可安装的 CUDA 包。仅有原始实现时归入「实现与文档」。[ATen 记录](https://xatlas-ai.github.io/xatlas-cuda/#operators?tag=ATen) 取自 [PyTorch 2.16.0 的派发表](https://github.com/pytorch/pytorch/blob/27e20e8715c941909a0fabc8d9efb408936a04b1/aten/src/ATen/native/native_functions.yaml)，每个选定算子只列一个显式含 CUDA 的重载，`symbol` 是派发目标。内部接口不承诺稳定。
+- **任务**：链接上游 Issue、源码、支持矩阵或原文，说明复现条件、对照与判定方法。核查意见写入 `review` 和 `reviewed`；上游关闭后，有独立验证价值的改写为回归或跨卡验证，其他移入归档。用 `taskIds` 双向关联资料与任务。
+
+例如，[EETQ #4007](https://xatlas-ai.github.io/xatlas-cuda/#tasks?task=4007) 只验证 `quant_weights` 的 CPU 往返，同包 CUDA GEMM 另列。验收需给出参考权重、量化误差和传输轨迹。
+
 ## 参与
 
 点击任务详情中的「提交复现」生成 GitHub Issue 草稿，或直接发起 PR。附上关联任务、来源链接、GPU 与软件版本、运行命令、可公开的输入、预期与实际结果。注明是否已在真机验证；性能对比需说明预热、同步、计时边界和逐轮数据。未经复现的报告请保留上游归属，不写成社区实测。
 
-更新数据后在仓库根目录运行 `python -m http.server 8080`，打开 <http://localhost:8080/#tasks>；MCP 测试使用 `node --test mcp/test.mjs`。
+更新数据后在仓库根目录执行 `node --test catalog.test.mjs mcp/test.mjs`；本地预览运行 `python -m http.server 8080`，打开 <http://localhost:8080/#tasks>。

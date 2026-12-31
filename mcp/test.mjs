@@ -57,6 +57,29 @@ test('stdio: initialization, catalog lookup, task pagination and offline drafts'
   assert.deepEqual(searches.map(r => r.items[0].title), Object.values(names));
 });
 
+test('CUDA evidence is scoped to each path, independently of platform listings', t => {
+  const dir = mkdtempSync(join(cwd, 'fixture-'));
+  t.after(() => rmSync(dir, { recursive: true }));
+  writeFileSync(join(dir,'tasks.json'), '[]');
+  writeFileSync(join(dir,'catalog.json'), JSON.stringify({
+    operators: [
+      {title:'CPU registration only',cuda:'missing',hf:'hf',modelscope:'ms'},
+      {title:'Unknown',cuda:'unknown',hf:'hf',modelscope:'ms'},
+      {title:'Alternate CUDA path',cuda:'supported'},
+      {title:'Other gap',cuda:'missing',hf:'hf'}
+    ],
+    archive:[{id:5,status:'archived'}]
+  }));
+  const [gap,invalid,archived] = session(dir, [
+    call('search_operators',{cuda:'missing',platform:'both'}),
+    call('search_operators',{cuda:'maybe'}),
+    call('get_task',{id:5})
+  ]).map(r=>r.result);
+  assert.deepEqual(gap.structuredContent.items.map(r=>r.title),['CPU registration only']);
+  assert.equal(invalid.isError,true);
+  assert.equal(archived.structuredContent.status,'archived');
+});
+
 test('bad input and missing data do not terminate the service', () => {
   const [parse, invalid, missing, unknown, ping] = session(join(cwd, 'absent'), [
     '{', call('get_task', { id: '1' }), call('search_tasks'), call('unknown'), { method: 'ping' },

@@ -25,7 +25,7 @@ const pages = {
 }
 const e = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const link = (url,title) => /^https:\/\//.test(url) ? '<a class="accent" href="'+e(url)+'" target="_blank" rel="noopener noreferrer">'+e(tr(title))+' ↗</a>' : ''
-const pills = (...labels) => [...new Set(labels.flat().filter(Boolean))].map(label => '<span class="pill">'+e(tr(label))+'</span>').join('')
+const pills = (...labels) => [...new Set(labels.flat().filter(Boolean).map(tr))].map(label => '<span class="pill">'+e(label)+'</span>').join('')
 const links = (...items) => '<div class="aa-links">'+items.join('')+'</div>'
 const action = (name,title,value='') => '<button class="accent" data-action="'+name+'" data-value="'+e(value)+'">'+e(tr(title))+'</button>'
 const route = (page,params={}) => '#'+page+(Object.keys(params).length?'?'+new URLSearchParams(params):'')
@@ -34,6 +34,30 @@ const unique = values => [...new Set(values.filter(Boolean))]
 const normalize = s => s.normalize('NFKC').toLowerCase().replace(/[\s._-]+/g,'')
 const drawer = $('#drawer')
 const pageSize = 12
+const support = {supported:'已适配',limited:'受限',missing:'待适配',unknown:'待核实'}
+
+const projectSupport = {supported:'有适配记录', limited:'有受限项', missing:'有待适配项', unknown:'有待核实项'}
+const repoStates = new Map()
+const inScope = (r,key) => page==='projects' ? repoStates.get(r.repo)?.has(key) : r.cuda===key
+function badge(key,project=false) {
+  if (!Object.hasOwn(support,key)) return ''
+  const color = {supported:'ready',limited:'partial',missing:'waiting',unknown:'checking'}[key]
+  const name = tr(project ? projectSupport[key] : key==='missing' ? 'CUDA 待适配' : support[key])
+  return '<span class="adapt-badge '+color+'">'+icon(key==='supported'?'done':'clock')+e(name)+'</span>'
+}
+
+function showCriteria() {
+  const items = [
+    ['supported',l('有对应的 CUDA 实现、构建目标或明确的运行说明，仅覆盖列出的路径。','A CUDA implementation, build target or documented setup exists for this path.')],
+    ['limited',l('已有路径，但受卡型、精度、版本或回退行为限制。','Support depends on GPU, precision, version or a fallback.')],
+    ['missing',l('特定版本或功能有明确缺口、阻塞或新增支持请求。不能据此判定整个项目不支持 CUDA。','There is a documented gap, blocker or support request for this specific version or feature, not the entire project.')],
+    ['unknown',l('对应变体或运行环境缺少足够证据，仍需核实。','Evidence is insufficient for this variant or environment.')]
+  ]
+  openPanel('收录标准',items.map(([key,desc])=>badge(key)+'<p>'+e(desc)+'</p>').join('')+
+    '<h3>'+tr('复现与验收')+'</h3><p>'+l('收录需有原始来源、具体环境和可核对的目标。模型卡与算子包是资料入口，不代表社区真机实测。提交时附版本、运行命令、基线、误差或性能数据及限制。','Records need a source, scope and testable goal. A listing is not a community GPU test. Submit versions, commands, baseline, errors or measurements and limitations.')+'</p>'+
+    '<p>'+l('仓库按关联的模型、算子和任务筛选。同一仓库可以有多种状态，未收录具体路径时只出现在全部列表。','Repository filters use linked models, operators and tasks. A repository can match several states. Those without scoped evidence appear only under All.')+'</p>'+
+    links(jump('tasks','CUDA 待适配',{cuda:'missing'}),link(root+'/blob/main/README.md','收录标准')))
+}
 let data, page, state, dialogTask, timer
 
 function openPanel(title,html) {
@@ -54,26 +78,31 @@ function contribute(title,task) {
 }
 
 function recordTask(t) {
+  const archived=t.status==='archived'
   const num = t.issue ? l('上游 #','Upstream #')+t.issue+' · '+t.updated.slice(0,10) : t.repo || t.discipline
-  return '<article class="aa-card job"><div class="aa-label"><span class="status" data-state="待认领">' + l('待复现','To reproduce') + '</span>'+
-    pills(t.field,t.issue?t.repo:t.discipline)+'</div><h3>'+e(tr(t.title))+'</h3><p>'+e(tr(t.problem))+'</p>'+
+  const status = archived ? pills(tr('已归档')) : badge(t.cuda) || '<span class="status" data-state="待认领">'+l('待复现','To reproduce')+'</span>'
+  return '<article class="aa-card job"><div class="aa-label">'+status+
+    pills(t.field,t.issue?t.repo:t.discipline)+'</div><h3>'+e(tr(t.title))+'</h3><p>'+e(tr(archived?t.review:t.problem))+'</p>'+
     '<div class="jobfoot"><small>'+e('CUDA #'+t.id+' · '+num)+'</small><button data-action="detail" data-value="'+t.id+'">'+
     icon('pulse')+l('任务详情','Details')+icon('right')+'</button></div></article>'
 }
 
 function openTask(id) {
-  const t = data.tasks.find(row => row.id === Number(id))
+  const t = data.tasks.find(row => row.id === Number(id)) || data.archive.find(row=>row.id===Number(id))
   if (!t) return openPanel(l('未收录此任务','Task not found'),l('<p>请核对任务编号，或按仓库与问题关键词搜索。</p>','<p>Check the ID or search by repository or keyword.</p>'))
   dialogTask = t.id
   const repo = data.projects.find(r=>r.repo===t.repo)
-  const op = t.tags?.find(tag=>data.operators.some(r=>normalize(r.title)===normalize(tag)))
-  openPanel(t.title,'<div class="aa-label">'+pills('CUDA #'+t.id,t.field,t.discipline,t.tags)+'</div>'+
+  const related = ['models','operators'].flatMap(section=>data[section].filter(r=>r.taskIds?.includes(t.id))
+    .map(r=>jump(section,r.title,{item:r.title})))
+  const archived = t.status==='archived'
+  openPanel(t.title,'<div class="aa-label">'+badge(t.cuda)+pills('CUDA #'+t.id,t.field,t.discipline,t.tags)+'</div>'+
+    (t.review?'<h3>'+l(archived?'归档说明':'核查记录',archived?'Archive note':'Evidence review')+' · '+e(t.reviewed)+'</h3><p>'+e(tr(t.review))+'</p>':'')+
     '<h3>'+l('复现目标','Reproduction goal')+'</h3><p>'+e(tr(t.problem))+'</p><h3>'+l('原始来源','Original source')+'</h3>'+
-    links(link(t.source,t.paper),repo?jump('projects','仓库资料',{q:t.repo}):'',op?jump('operators','相关算子',{q:op}):'')+
+    links(link(t.source,t.paper),repo?jump('projects','仓库资料',{repo:t.repo}):'',...related)+
     (t.issue?'<p id="upstream">'+l('上游记录更新于 ','Upstream updated ')+e(t.updated.slice(0,10))+l('。最新状态以原帖为准。','. Check the source for the latest status.')+'</p>':'')+
-    l('<h3>提交证据</h3><p>注明 GPU 型号和卡数、驱动、CUDA、框架版本以及复现命令。提供输入形状、精度和参考值；性能实验请包含预热与同步方式、逐轮计时及失败条件。</p>',
+    (archived?'':l('<h3>提交证据</h3><p>注明 GPU 型号和卡数、驱动、CUDA、框架版本以及复现命令。提供输入形状、精度和参考值；性能实验请包含预热与同步方式、逐轮计时及失败条件。</p>',
       '<h3>Submit evidence</h3><p>Include the GPU model and count, driver, CUDA and framework versions, commands, input shapes, precision and reference values. For benchmarks, describe warm-up and synchronization, individual timings and failure conditions.</p>')+
-    links(contribute('提交复现',t),link(root+'/issues?q='+encodeURIComponent('is:issue "CUDA #'+t.id+'"'),'查看讨论'),action('share','复制链接')))
+    links(contribute('提交复现',t),link(root+'/issues?q='+encodeURIComponent('is:issue "CUDA #'+t.id+'"'),'查看讨论'),action('share','复制链接'))))
   if (t.issue) refreshIssue(t, $('#upstream'))
 }
 
@@ -86,13 +115,47 @@ async function refreshIssue(t,element) {
 }
 
 function catalogRow(r) {
+  const project = page==='projects'
   const related = data.tasks.filter(t=>t.repo===r.repo)
-  const title = {models:'模型权重',operators:'实现与 API',projects:'GitHub 仓库'}[page]
-  const source = page==='projects'?link(r.url+'/issues','上游 Issues'):link('https://github.com/'+r.repo,'代码仓库')
-  return '<details class="aa-card catalog-row"><summary><i class="type-mark">'+icon(page)+'</i><div class="catalog-name"><strong>'+e(tr(r.title))+'</strong>'+
-    pills(r.category,r.tags.slice(0,2))+'</div><div class="catalog-info">'+e(r.repo)+'</div><i class="chevron">'+icon('down')+'</i></summary>'+
-    '<div class="catalog-body"><section><h4>'+l('验证方向','What to test')+'</h4><p>'+e(tr(r.summary))+'</p><div class="aa-label">'+pills(r.tags)+'</div>'+
-    links(link(r.url,title),source,related.length?jump('tasks',l('仓库任务 · ','Repository tasks · ')+related.length,{repo:r.repo}):'')+'</section></div></details>'
+  const platforms = [r.hf?'Hugging Face':'',r.modelscope?tr('魔搭'):''].filter(Boolean)
+  const source = project ? r.repo : platforms.join(' · ') || r.repo
+  const resources = new Map()
+  if (r.hf) resources.set(r.hf, 'Hugging Face')
+  if (r.modelscope) resources.set(r.modelscope, '魔搭')
+  if (!resources.has(r.url)) resources.set(r.url, project?'GitHub 仓库':r.issueOnly?'查看问题':'实现与 API')
+  if (r.proof && !resources.has(r.proof)) resources.set(r.proof, r.cuda==='unknown'?'核验来源':'适配证据')
+  if (project) resources.set(r.url+'/issues','上游 Issues')
+  else resources.set('https://github.com/'+r.repo, r.repo)
+  const actions = []
+  const scope = project ? state.cuda || ['missing','limited','unknown','supported'].find(key=>inScope(r,key)) : r.cuda
+  if (project) {
+    const filters = state.cuda ? {repo:r.repo,cuda:state.cuda} : {repo:r.repo}
+    for (const section of ['models','operators','tasks']) {
+      const n=data[section].filter(item=>item.repo===r.repo&&(!state.cuda||item.cuda===state.cuda)).length
+      const label={models:'模型目录',operators:'算子目录',tasks:'社区任务'}[section]
+      if (n) actions.push(jump(section,tr(label)+' · '+n,filters))
+    }
+  } else {
+    for (const id of r.taskIds||[]) {
+      const task = data.tasks.find(t=>t.id===id)
+      if (task) actions.push(jump('tasks','#'+id+' '+tr(task.title),{task:id}))
+    }
+    if (!actions.length) {
+      const url=new URL(root+'/issues/new')
+      url.searchParams.set('title','[CUDA] '+r.title)
+      url.searchParams.set('body',r.proof+'\n\n'+l('卡型与版本：\n输入、精度和命令：\n实际结果与期望：','GPU and versions: \nInput, dtype and commands: \nObserved and expected results: '))
+      actions.push(link(url.href,'提交适配需求'))
+    }
+  }
+  if (related.length && !project && !r.taskIds?.length) actions.push(jump('tasks',l('仓库任务 · ','Repository tasks · ')+related.length,{repo:r.repo}))
+  const evidence = r.note ? '<section><h4>CUDA · '+e(tr(support[r.cuda]))+'　<small>'+e(r.checked)+'</small></h4><p>'+e(tr(r.note))+'</p>'+
+    (r.symbol?'<p><code>'+e(r.title)+' → '+e(r.symbol)+'</code></p>':'')+
+    (r.relation?'<p>'+e(tr(r.relation))+'</p>':'')+(r.scopeType?'<small>'+e(tr(r.scopeType))+'</small>':'')+'</section>' : ''
+  return '<details class="aa-card catalog-row"'+(state.item===r.title?' open':'')+'><summary><i class="type-mark">'+icon(page)+'</i><div class="catalog-name"><strong>'+e(tr(r.title))+'</strong>'+
+    pills(r.category,r.tags.slice(0,2))+'</div><div class="catalog-info">'+e(source)+'</div>'+badge(scope,project)+'<i class="chevron">'+icon('down')+'</i></summary>'+
+    '<div class="catalog-body">'+evidence+links(...Array.from(resources,([url,label])=>link(url,label)))+
+    '<section><h4>'+l('验证方向','What to test')+'</h4><p>'+e(tr(r.summary))+'</p><div class="aa-label">'+pills(r.tags)+'</div>'+
+    links(...actions)+'</section></div></details>'
 }
 
 function reference(r) {
@@ -110,17 +173,19 @@ function score(r) {
     links(link(r.url,'MLPerf 原始数据'),contribute('分享实测'))+'</article>'
 }
 
-function select(key,label,values) {
+function select(key,label,values,names={}) {
   const list = unique(values)
   if (!list.length) return ''
   return '<label class="select"><select data-filter="'+key+'" aria-label="'+e(tr(label))+'"><option value="">'+e(tr(label))+'</option>'+
-    list.map(value=>'<option value="'+e(value)+'" '+(String(value)===state[key]?'selected':'')+'>'+e(tr(value))+'</option>').join('')+'</select>'+icon('down')+'</label>'
+    list.map(value=>'<option value="'+e(value)+'" '+(String(value)===state[key]?'selected':'')+'>'+e(tr(Object.hasOwn(names,value)?names[value]:value))+'</option>').join('')+'</select>'+icon('down')+'</label>'
 }
 
 function render() {
-  const rows = data[page]
   const models = page==='models'||page==='operators'
+  const scoped = models || page==='projects'
   const tasks = page==='tasks'
+  const archived = tasks && state.tab==='已归档'
+  const rows = archived ? data.archive : data[page]
   const [title,subtitle,publish,placeholder] = pages[page].map(tr)
   document.body.dataset.page = page
   document.body.classList.toggle('onBoard',page==='board')
@@ -131,17 +196,21 @@ function render() {
   $('#q').placeholder = placeholder
   if ($('#q').value !== (state.q||'')) $('#q').value = state.q||''
   for (const el of document.querySelectorAll('nav a')) el.toggleAttribute('aria-current',el.hash==='#'+(models?'models':page))
-  const tabs = tasks ? ['全部任务','项目 Issue','工程实践','论文复现','基础实验'] :
+  const tabs = tasks ? ['全部任务','CUDA 适配','项目 Issue','工程实践','论文复现','基础实验','已归档'] :
     models ? ['模型目录','算子目录'] : page==='board'?['模型推理基线','贡献榜'] :
     page==='papers'?['全部论文',...unique(rows.map(r=>r.category))] : page==='people'?['全部经验',...unique(rows.map(r=>r.category))]:[]
   const active = models?Number(page==='operators'):Math.max(0,tabs.indexOf(state.tab))
   $('#tabs').innerHTML = tabs.map((t,i)=>'<button data-tab="'+e(i?t:'')+'" aria-pressed="'+(active===i)+'">'+e(tr(t))+'</button>').join('')
   const leaders = page==='board'&&active===1
   $('.tools').hidden = leaders
-  $('#filters').innerHTML = tasks ? select('discipline','全部方向',rows.map(t=>t.discipline))+select('repo','全部仓库',rows.map(t=>t.repo)) :
+  $('#adaptFilter').hidden=!scoped
+  const platforms={hf:'Hugging Face',modelscope:'魔搭',both:'双平台',code:'实现与文档'}
+  const platformFilter=models?select('platform','全部来源',rows.some(r=>!r.hf&&!r.modelscope)?Object.keys(platforms):['hf','modelscope','both'],platforms):''
+  $('#filters').innerHTML = tasks ? select('discipline','全部方向',rows.map(t=>t.discipline))+select('repo','全部仓库',rows.map(t=>t.repo))+
+      (archived?'':select('cuda','全部 CUDA 状态',['missing','limited','unknown'],{...support,missing:'CUDA 待适配'})) :
     page==='papers'?select('year','全部年份',rows.map(r=>r.year)) :
     page==='people'?'':page==='board'?select('title','全部模型',rows.map(r=>r.title)):
-    select('category','全部分类',rows.map(r=>r.category))+select('tag','技术标签',rows.flatMap(r=>r.tags))
+    select('category','全部分类',rows.map(r=>r.category))+select('tag','技术标签',rows.flatMap(r=>r.tags))+platformFilter
   if (leaders) {
     $('#summary').textContent = l('按社区仓库已合并的公开 PR 数量统计。','Ranked by merged pull requests in the community repository.')
     $('#content').textContent=l('正在加载…','Loading…')
@@ -149,18 +218,34 @@ function render() {
     return
   }
   const terms = (state.q||'').trim().split(/\s+/).map(normalize)
-  const hits = rows.filter(r=>{
-    if (active && !models && tabs[active] !== (tasks?r.field:r.category)) return false
+  const matching = rows.filter(r=>{
+    if (active && !models && !archived) {
+      if (tasks && state.tab==='CUDA 适配') { if(!r.cuda)return false }
+      else if (tabs[active] !== (tasks?r.field:r.category)) return false
+    }
+    if (state.item && state.item!==r.title) return false
+    if (state.platform==='both' && !(r.hf && r.modelscope)) return false
+    if (state.platform==='code' && (r.hf || r.modelscope)) return false
+    if (['hf','modelscope'].includes(state.platform) && !r[state.platform]) return false
     if (['discipline','repo','category','year','title'].some(k=>state[k]&&String(r[k])!==state[k])) return false
     if (state.tag && !r.tags?.includes(state.tag)) return false
     const text = searchIndex.get(r)
     return terms.every(term=>text.includes(term))
   })
+  if (scoped) {
+    $('#adaptFilter').innerHTML=['','supported','limited','missing','unknown'].map(key=>{
+      const total=key?matching.filter(r=>inScope(r,key)).length:matching.length
+      const label=page==='projects'?projectSupport[key]:key==='missing'?'CUDA 待适配':support[key]
+      return '<button data-cuda="'+key+'" aria-pressed="'+((state.cuda||'')===key)+'">'+
+        e(tr(label||'全部'))+'<small>'+total+'</small></button>'
+    }).join('')
+  }
+  const hits=state.cuda ? matching.filter(r=>inScope(r,state.cuda)) : matching
   const count = Math.ceil(hits.length/pageSize)
   const number = Math.max(1, Math.min(count,parseInt(state.page,10)||1))
   const offset = (number-1)*pageSize
   const renderRow = tasks?recordTask:page==='board'?score:['papers','people'].includes(page)?reference:catalogRow
-  const help = tasks?link(root+'/issues','社区讨论'):page==='board'?action('rules','排名规则'):''
+  const help = tasks?action('criteria','收录标准')+link(root+'/issues','社区讨论'):scoped?action('criteria','标签说明'):page==='board'?action('rules','排名规则'):''
   const noun = tasks?'task':page==='board'?'benchmark group':'record'
   const countLabel = l(tasks?' 项任务':page==='board'?' 组实测':' 条记录',' '+noun+(hits.length===1?'':'s'))
   $('#summary').innerHTML='<div>'+hits.length+countLabel+
@@ -223,10 +308,16 @@ function renderStats() {
     '<a href="#'+key+'"><strong>'+data[key].length+'</strong>'+tr(label)+'</a>').join('')
 }
 function bind() {
+  for (const row of [...data.models,...data.operators,...data.tasks]) {
+    if (!row.cuda) continue
+    if (!repoStates.has(row.repo)) repoStates.set(row.repo,new Set())
+    repoStates.get(row.repo).add(row.cuda)
+  }
   // Index both languages so a query stays valid across language changes.
   for (const rows of Object.values(data)) for (const row of rows) {
     const translated = JSON.stringify(row,(_,v)=>typeof v==='string'?toEnglish(v):v)
-    searchIndex.set(row,normalize(JSON.stringify(row)+' '+translated+' #'+row.id+' #'+row.issue))
+    const status=row.cuda ? 'CUDA '+support[row.cuda]+' '+toEnglish(support[row.cuda]) : ''
+    searchIndex.set(row,normalize(JSON.stringify(row)+' '+translated+' '+status+' #'+(row.id||'')+' #'+(row.issue||'')))
   }
   renderStats()
   for (const button of languageButtons) button.onclick=()=>{
@@ -252,11 +343,21 @@ function bind() {
     timer = setTimeout(()=>update({q}),130)
   }
   $('#filters').onchange = ev=>update({[ev.target.dataset.filter]:ev.target.value})
+  $('#adaptFilter').onclick=ev=>{
+    const b=ev.target.closest('[data-cuda]')
+    if (b) update({cuda:b.dataset.cuda,item:''})
+  }
   $('#tabs').onclick = ev=>{
     const button=ev.target.closest('[data-tab]')
     if (!button) return
     const tab=button.dataset.tab
-    if (page==='models'||page==='operators') location.hash=tab?'operators':'models'
+    if (page==='models'||page==='operators') {
+      const filters={}
+      if(state.cuda)filters.cuda=state.cuda
+      if(state.platform && !(state.platform==='code'&&!tab))filters.platform=state.platform
+      location.hash=route(tab?'operators':'models',filters)
+    }
+    else if (page==='tasks') update({tab,cuda:'',repo:'',discipline:''})
     else update({tab})
   }
   $('#top').onclick=()=>window.scrollTo(0,0)
@@ -289,6 +390,7 @@ function bind() {
     const {action,value}=button.dataset
     switch(action) {
       case 'close': drawer.close(); break
+      case 'criteria': showCriteria(); break
       case 'reset': state={}; update({}); break
       case 'page': update({page:value}); $('.catalog').scrollIntoView(); break
       case 'detail': state.task=value; save(); openTask(value); break
@@ -308,10 +410,10 @@ async function start() {
   $('#content').textContent=l('加载中…','Loading…')
   try {
     const [tasks,catalog,content]=await Promise.all([
-      getJSON('tasks.json'), getJSON('catalog.json'), getJSON('assets/en.json').catch(()=>({}))
+      getJSON('tasks.json?v=3'), getJSON('catalog.json?v=3'), getJSON('assets/en.json?v=3').catch(()=>({}))
     ])
     translations=content
-    data={tasks,...catalog}
+    data={tasks,archive:[],...catalog}
     bind()
   } catch {
     $('#content').innerHTML='<div class="empty">'+l('暂时无法加载目录，请刷新页面重试。　','Could not load the directory. Refresh to retry. ')+link(root,'查阅仓库')+'</div>'

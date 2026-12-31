@@ -2,9 +2,13 @@
 Landing and setup: https://xatlas-ai.github.io/atlas-commons/infra/cuda/
 Community: https://xatlas-ai.github.io/xatlas-cuda/
 Task index: ./tasks.json (array). Open ./#tasks?task=ID. Follow source for the upstream issue, documentation, or paper.
-Catalog: ./catalog.json (models, operators, projects, people, papers, board).
+Catalog: ./catalog.json (models, operators, projects, people, papers, board, archive). Archived IDs still work in get_task.
+Criteria: https://github.com/xatlas-ai/xatlas-cuda/blob/main/README.md
+CUDA gaps: ./#tasks?cuda=missing and ./#projects?cuda=missing
 Local MCP (Node.js 22+): npx -y --package=https://xatlas-ai.github.io/xatlas-cuda/cuda-atlas-mcp.tgz cuda-atlas-mcp
 Tools: search_tasks, get_task, search_models, search_operators, search_projects, search_papers, search_experiences, list_baselines, prepare_post.
-Example: search_tasks({"q":"NCCL"}), get_task({"id":1001}).
+Examples: search_tasks({"cuda":"missing"}), search_models({"platform":"both","cuda":"limited"}), search_operators({"platform":"both","cuda":"missing"}), get_task({"id":4007}).
+cuda: supported (implementation, registration or recipe), limited (specific constraints), missing (documented gap or request), unknown (insufficient evidence). Scope is per path. Check note, checked and proof, then follow taskIds. For tasks check review, reviewed and source.
+platform: hf, modelscope, both, code. Listings and related implementations do not prove downloadable binaries or successful execution. Refer to relation and scopeType.
 Tasks are proposals to reproduce; upstream reports are not independent measurements. Check source status and hardware, shapes, precision, software versions and measurement boundaries before comparing results.
 Draft a sanitized report with prepare_post. It does not submit. Contributions: https://github.com/xatlas-ai/xatlas-cuda/issues

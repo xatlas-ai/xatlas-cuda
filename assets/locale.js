@@ -9,6 +9,15 @@ let english = false
 let translations = {}
 const l = (zh,en) => english ? en : zh
 const labels = {
+  '有适配记录':'With support', '有受限项':'With limits', '有待适配项':'With CUDA gaps', '有待核实项':'Needs review',
+  'CUDA 适配':'CUDA support', 'CUDA 待适配':'CUDA gap', '已适配':'Supported', '受限':'Limited',
+  '待适配':'Needs support', '待核实':'Unverified', '全部':'All', '标签说明':'Status guide',
+  '全部来源':'All sources', '魔搭':'ModelScope', '双平台':'Both platforms', '实现与文档':'Code & docs',
+  '适配证据':'Evidence', '核验来源':'Source', '已归档':'Archived', '收录标准':'Inclusion criteria',
+  '关联模型':'Related model', '关联算子':'Related operator', '提交适配需求':'Request support',
+  '全部 CUDA 状态':'CUDA status', '查看问题':'View issue', '复现与验收':'Reproduction criteria',
+  '查看任务':'View task', '实现资料':'Implementation', '适配验证':'Compatibility check',
+  'Hugging Face 与魔搭':'Hugging Face & ModelScope',
   '社区任务':'Community tasks', '模型与算子':'Models & Operators', '开源仓库':'Repositories',
   '社区经验':'Community insights', '学术进展':'Research', '排行榜':'Leaderboard',
   '收录模型':'Models', '算子实现':'Operators', '发布任务':'New task', '推荐模型':'Add model',

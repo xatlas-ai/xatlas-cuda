@@ -34,6 +34,10 @@ const collections = {
   list_baselines: ['board', '列出公开基准条目、单位、数据来源与各行结果。'],
 };
 const idSchema = { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER };
+const cudaScope = { type: 'string', enum: ['supported','limited','missing','unknown'],
+  description: '只筛选有记录的 CUDA 路径：已适配、受限、待适配、待核实。' };
+const platformScope = { type: 'string', enum: ['hf','modelscope','both','code'],
+  description: '按资料来源筛选：Hugging Face、魔搭、双平台、仅实现与文档。' };
 function tool(name, description, properties, required = []) {
   return {
     name, description,
@@ -44,6 +48,8 @@ function tool(name, description, properties, required = []) {
 const tools = [
   ...Object.entries(collections).map(([name, [, description]]) => tool(name, description, {
     q: { type: 'string', description: '关键词；空格分隔时要求全部匹配。留空则列出全部。' },
+    ...(['search_tasks','search_models','search_operators'].includes(name) ? {cuda:cudaScope} : {}),
+    ...(['search_models','search_operators'].includes(name) ? {platform:platformScope} : {}),
     offset: { type: 'integer', minimum: 0, maximum: Number.MAX_SAFE_INTEGER, default: 0 },
     limit: { type: 'integer', minimum: 1, maximum: 50, default: 10 },
   })),
@@ -67,7 +73,7 @@ function validate(schema, args) {
       if (!Number.isSafeInteger(value) || value < rule.minimum || value > rule.maximum) {
         throw new Error('Invalid integer: ' + key);
       }
-    } else if (typeof value !== 'string' ||
+    } else if (typeof value !== 'string' || (rule.enum && !rule.enum.includes(value)) ||
                (rule.minLength && value.trim().length < rule.minLength) ||
                value.length > rule.maxLength) {
       throw new Error('Invalid string: ' + key);
@@ -98,17 +104,23 @@ async function run(name, args) {
   const records = key === 'tasks' ? await data('tasks.json') : (await data('catalog.json'))[key];
   if (!Array.isArray(records)) throw new Error('Missing or invalid dataset: ' + key);
   if (name === 'get_task') {
-    const item = records.find(row => row.id === args.id);
+    const item = records.find(row => row.id === args.id)
+      ?? (await data('catalog.json')).archive?.find(row => row.id === args.id);
     if (!item) throw new Error('Unknown task ID: ' + args.id);
     return withUrl(item);
   }
 
   const { q = '', offset = 0, limit = 10 } = args;
   const terms = fold(q).split(/\s+/).filter(Boolean);
-  const matches = terms.length ? records.filter(row => {
+  const matches = records.filter(row => {
+    if (args.cuda && row.cuda !== args.cuda) return false;
+    if (args.platform === 'both' && !(row.hf && row.modelscope)) return false;
+    if (args.platform === 'code' && (row.hf || row.modelscope)) return false;
+    if (['hf','modelscope'].includes(args.platform) && !row[args.platform]) return false;
+    if (!terms.length) return true;
     const text = fold(searchable(row));
     return terms.every(term => text.includes(term));
-  }) : records;
+  });
   const slice = matches.slice(offset, offset + limit);
   return {
     total: matches.length, offset, limit,
@@ -129,7 +141,7 @@ async function handle(request) {
       reply.result = {
         protocolVersion: versions.includes(params?.protocolVersion) ? params.protocolVersion : versions[0],
         capabilities: { tools: {} },
-        serverInfo: { name: 'cuda-atlas-mcp', version: '1.0.0' },
+        serverInfo: { name: 'cuda-atlas-mcp', version: '1.1.0' },
       };
       break;
     case 'ping':
