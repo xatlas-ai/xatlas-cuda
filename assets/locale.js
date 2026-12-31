@@ -9,6 +9,7 @@ let english = false
 let translations = {}
 const l = (zh,en) => english ? en : zh
 const labels = {
+  '待收录':'Pending review',
   '业界进展':'Updates', '行业动态':'Industry news',
   '按时间查看 CUDA 生态的项目动态与研究成果。':'Browse project updates and research for CUDA by date.',
   '搜索项目、版本或关键词…':'Search projects, versions or keywords…',

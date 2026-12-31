@@ -16,8 +16,8 @@ const root = 'https://github.com/xatlas-ai/xatlas-cuda'
 const home = 'https://xatlas-ai.github.io/atlas-commons/infra/cuda/'
 const pages = {
   tasks: ['社区任务','从上游 Issue、工程问题与论文中挑选任务，复现并提交证据。','发布任务','搜索任务、仓库、#编号或 Issue 链接…'],
-  models: ['模型与算子','查看模型权重、算子实现与 CUDA 验证方法。','推荐模型','搜索模型、任务或技术关键词…'],
-  operators: ['模型与算子','从输入形状、精度和硬件条件出发，查找算子实现。','推荐算子','搜索算子、仓库或技术关键词…'],
+  models: ['模型与算子','查看模型权重、算子实现与 CUDA 验证方法。','发布任务','搜索模型、任务或技术关键词…'],
+  operators: ['模型与算子','从输入形状、精度和硬件条件出发，查找算子实现。','发布任务','搜索算子、仓库或技术关键词…'],
   projects: ['开源仓库','查找 NVIDIA GPU 训练、推理、算子与开发工具。','推荐仓库','搜索仓库、框架或工具…'],
   people: ['社区经验','从工程现场的问题出发，查阅技术文档并设计对照实验。','分享经验','搜索故障现象、场景或工具…'],
   papers: ['业界进展','按时间查看 CUDA 生态的项目动态与研究成果。','推荐论文','搜索论文、关键词或仓库…'],
@@ -75,6 +75,61 @@ function contribute(title,task) {
   url.searchParams.set('title','['+tr(title)+'] '+(task?'CUDA #'+task.id+' '+tr(task.title):''))
   url.searchParams.set('body',intro+template)
   return link(url.href,title)
+}
+
+const taskPrefix = '[CUDA Task] '
+function publishTask(row) {
+  const subject = page==='operators' ? l('算子','Operator') : page==='models' ? l('模型','Model') : 'CUDA'
+  const source = row?.proof || row?.url || ''
+  const title = row ? row.title : ''
+  openPanel('发布任务',
+    '<p>'+l('使用自己的 GitHub 账号确认发布。请保留标题前缀，提交后可在「社区任务 → 待收录」跟进。审核通过后进入正式列表。',
+      'Confirm with your own GitHub account. Keep the title prefix to track the issue under Tasks → Pending review. Reviewed tasks join the catalog.')+'</p>'+
+    '<form id="entry" action="'+root+'/issues/new" method="get" target="_blank" rel="noopener noreferrer">'+
+    '<label>'+e(subject)+' · '+l('任务标题','Task title')+'<input required maxlength="110" name="subject" value="'+e(title)+'" placeholder="'+l('例如：复现 H100 上的解码延迟','Example: Reproduce decode latency on H100')+'"></label>'+
+    '<label>'+l('问题与目标','Problem and goal')+'<textarea name="goal" required maxlength="360" rows="4" placeholder="'+l('说明当前问题、期望结果和验收方法','Describe the problem, target and acceptance criteria')+'"></textarea></label>'+
+    '<label>'+l('环境（选填）','Environment (optional)')+'<input name="env" maxlength="110" placeholder="'+l('卡型、卡数、CUDA 和框架版本','GPU, count, CUDA and framework versions')+'"></label>'+
+    '<label>'+l('参考链接（选填）','Source (optional)')+'<input name="source" type="url" pattern="https://.+" placeholder="https://" maxlength="350" value="'+e(source)+'"></label>'+
+    '<button type="submit" class="primary">'+l('去 GitHub 确认发布 ↗','Review on GitHub ↗')+'</button></form>'+
+    links(jump('tasks','待收录',{tab:'待收录'}),link(root+'/issues','已有讨论')))
+  const form = $('#entry')
+  form.oninput = ev=>ev.target.setCustomValidity('')
+  form.onsubmit = ev=>{
+    for (const field of [form.elements.subject,form.elements.goal]) {
+      if (!field.value.trim()) {
+        ev.preventDefault()
+        field.setCustomValidity(l('请填写有效内容。','Enter a value.'))
+        field.reportValidity()
+        return
+      }
+    }
+  }
+  form.onformdata = ({formData:f})=>{
+    const body = [f.get('goal').trim(), f.get('env').trim() && l('环境：','Environment: ')+f.get('env').trim(),
+      f.get('source') && l('参考链接：','Source: ')+f.get('source'),
+      'CUDA Atlas'+(subject==='CUDA'?'':' · '+subject)].filter(Boolean).join('\n\n')
+    f.set('title',taskPrefix+f.get('subject').trim())
+    f.set('body',body)
+    for (const key of ['subject','goal','env','source']) f.delete(key)
+  }
+}
+
+async function pendingTasks() {
+  const panel = document.createElement('div')
+  panel.className='aa-list'
+  $('#content').replaceChildren(panel)
+  $('#summary').innerHTML=links(link(root+'/issues','已有讨论'))
+  panel.textContent=l('正在加载…','Loading…')
+  try {
+    const issues=await getJSON('https://api.github.com/repos/xatlas-ai/xatlas-cuda/issues?state=open&sort=updated&per_page=100')
+    const indexed=new Set([...data.tasks,...data.archive].map(t=>t.source))
+    const pending=issues.filter(r=>!r.pull_request && r.title.startsWith(taskPrefix) && !indexed.has(r.html_url))
+    panel.innerHTML=pending.map(r=>'<article class="aa-card">'+pills('#'+r.number,r.updated_at.slice(0,10))+
+      '<h3>'+e(r.title.slice(taskPrefix.length))+'</h3>'+links(link(root+'/issues/'+r.number,'查看讨论'))+'</article>').join('') ||
+      '<div class="empty">'+l('最近 100 条开放记录中暂无待收录任务。','No pending tasks among the latest 100 open records.')+'</div>'
+  } catch {
+    panel.textContent=l('暂时无法加载待收录任务，请从「已有讨论」查看。','Pending tasks unavailable. See existing discussions.')
+  }
 }
 
 function recordTask(t) {
@@ -140,12 +195,7 @@ function catalogRow(r) {
       const task = data.tasks.find(t=>t.id===id)
       if (task) actions.push(jump('tasks','#'+id+' '+tr(task.title),{task:id}))
     }
-    if (!actions.length) {
-      const url=new URL(root+'/issues/new')
-      url.searchParams.set('title','[CUDA] '+r.title)
-      url.searchParams.set('body',r.proof+'\n\n'+l('卡型与版本：\n输入、精度和命令：\n实际结果与期望：','GPU and versions: \nInput, dtype and commands: \nObserved and expected results: '))
-      actions.push(link(url.href,'提交适配需求'))
-    }
+    actions.push(action('newTask','发布任务',r.title))
   }
   if (related.length && !project && !r.taskIds?.length) actions.push(jump('tasks',l('仓库任务 · ','Repository tasks · ')+related.length,{repo:r.repo}))
   const evidence = r.note ? '<section><h4>CUDA · '+e(tr(support[r.cuda]))+'　<small>'+e(r.checked)+'</small></h4><p>'+e(tr(r.note))+'</p>'+
@@ -205,14 +255,16 @@ function render() {
   $('#q').placeholder = news ? tr('搜索项目、版本或关键词…') : placeholder
   if ($('#q').value !== (state.q||'')) $('#q').value = state.q||''
   for (const el of document.querySelectorAll('nav a')) el.toggleAttribute('aria-current',el.hash==='#'+(models?'models':page))
-  const tabs = tasks ? ['全部任务','CUDA 适配','项目 Issue','工程实践','论文复现','基础实验','已归档'] :
+  const tabs = tasks ? ['全部任务','CUDA 适配','项目 Issue','工程实践','论文复现','基础实验','待收录','已归档'] :
     models ? ['模型目录','算子目录'] : page==='board'?['模型推理基线','贡献榜'] :
     updates?['行业动态','学术进展'] : page==='people'?['全部经验',...unique(rows.map(r=>r.category))]:[]
   const active = models?Number(page==='operators'):Math.max(0,tabs.indexOf(state.tab))
   $('#tabs').innerHTML = tabs.map((t,i)=>'<button data-tab="'+e(i?t:'')+'" aria-pressed="'+(active===i)+'">'+e(tr(t))+'</button>').join('')
   const leaders = page==='board'&&active===1
-  $('.tools').hidden = leaders
+  const pending = tasks && state.tab==='待收录'
+  $('.tools').hidden = leaders || pending
   $('#adaptFilter').hidden=!scoped
+  if (pending) return pendingTasks()
   const platforms={hf:'Hugging Face',modelscope:'魔搭',both:'双平台',code:'实现与文档'}
   const platformFilter=models?select('platform','全部来源',rows.some(r=>!r.hf&&!r.modelscope)?Object.keys(platforms):['hf','modelscope','both'],platforms):''
   $('#filters').innerHTML = tasks ? select('discipline','全部方向',rows.map(t=>t.discipline))+select('repo','全部仓库',rows.map(t=>t.repo))+
@@ -381,10 +433,16 @@ function bind() {
     else update({tab})
   }
   $('#top').onclick=()=>window.scrollTo(0,0)
-  $('#publish').onclick=()=>openPanel(pages[page][2],
+  $('#publish').onclick=()=>{
+    if (pages[page][2]==='发布任务') {
+      const opened=document.querySelectorAll('#content details[open] [data-action="newTask"]')
+      return publishTask(opened.length===1 ? data[page].find(r=>r.title===opened[0].dataset.value) : null)
+    }
+    openPanel(pages[page][2],
     l('<p>先查阅现有讨论，避免重复。点击下方链接在 GitHub 填写草稿，提交后可在社区仓库跟进。</p>',
       '<p>Check existing discussions first. Open a draft on GitHub, review it and follow up in the community repository after submitting.</p>')+
     links(link(root+'/issues','已有讨论'),contribute(pages[page][2])))
+  }
   $('.quickStart').onclick=()=>openPanel('AI 快速使用',
     '<ol class="quickSteps"><li>'+l('配置 CUDA Atlas MCP。','Configure CUDA Atlas MCP.')+links(link(home+'guide.html','接口指南'))+'</li>'+
     '<li>'+l('搜索任务并核对上游原文。','Find a task and check the upstream source.')+'<p><code>search_tasks({"q":"NCCL"})</code></p></li>'+
@@ -409,6 +467,7 @@ function bind() {
     if (!button) return
     const {action,value}=button.dataset
     switch(action) {
+      case 'newTask': publishTask(data[page].find(r=>r.title===value)); break
       case 'close': drawer.close(); break
       case 'criteria': showCriteria(); break
       case 'reset': state=page==='papers'?{tab:state.tab}:{}; update({}); break
