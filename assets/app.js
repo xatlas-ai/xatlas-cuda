@@ -20,7 +20,7 @@ const pages = {
   operators: ['模型与算子','从输入形状、精度和硬件条件出发，查找算子实现。','推荐算子','搜索算子、仓库或技术关键词…'],
   projects: ['开源仓库','查找 NVIDIA GPU 训练、推理、算子与开发工具。','推荐仓库','搜索仓库、框架或工具…'],
   people: ['社区经验','从工程现场的问题出发，查阅技术文档并设计对照实验。','分享经验','搜索故障现象、场景或工具…'],
-  papers: ['学术进展','按年份和研究方向查找论文、代码与复现任务。','推荐论文','搜索论文、关键词或仓库…'],
+  papers: ['业界进展','按时间查看 CUDA 生态的项目动态与研究成果。','推荐论文','搜索论文、关键词或仓库…'],
   board: ['排行榜','按模型、测试场景和卡数分组，对比公开实测。','分享实测','搜索模型、卡型或提交方…']
 }
 const e = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -180,12 +180,20 @@ function select(key,label,values,names={}) {
     list.map(value=>'<option value="'+e(value)+'" '+(String(value)===state[key]?'selected':'')+'>'+e(tr(Object.hasOwn(names,value)?names[value]:value))+'</option>').join('')+'</select>'+icon('down')+'</label>'
 }
 
+function releaseRow(r) {
+  return '<a class="release-row" href="'+e(r.url)+'" target="_blank" rel="noopener noreferrer">'+
+    '<time datetime="'+r.date+'">'+r.date+'</time><span><b>'+e(r.source)+'</b> <small>'+e(r.version)+'</small></span>'+
+    '<strong>'+e(l(r.zh,r.en))+'</strong><span class="accent" aria-hidden="true">↗</span></a>'
+}
+
 function render() {
   const models = page==='models'||page==='operators'
   const scoped = models || page==='projects'
   const tasks = page==='tasks'
   const archived = tasks && state.tab==='已归档'
-  const rows = archived ? data.archive : data[page]
+  const updates = page==='papers'
+  const news = updates && state.tab!=='学术进展'
+  const rows = news ? data.news : archived ? data.archive : data[page]
   const [title,subtitle,publish,placeholder] = pages[page].map(tr)
   document.body.dataset.page = page
   document.body.classList.toggle('onBoard',page==='board')
@@ -193,12 +201,13 @@ function render() {
   $('h1').textContent = title
   $('#subtitle').textContent = subtitle
   $('#publish span').textContent = publish
-  $('#q').placeholder = placeholder
+  $('#publish').hidden = news
+  $('#q').placeholder = news ? tr('搜索项目、版本或关键词…') : placeholder
   if ($('#q').value !== (state.q||'')) $('#q').value = state.q||''
   for (const el of document.querySelectorAll('nav a')) el.toggleAttribute('aria-current',el.hash==='#'+(models?'models':page))
   const tabs = tasks ? ['全部任务','CUDA 适配','项目 Issue','工程实践','论文复现','基础实验','已归档'] :
     models ? ['模型目录','算子目录'] : page==='board'?['模型推理基线','贡献榜'] :
-    page==='papers'?['全部论文',...unique(rows.map(r=>r.category))] : page==='people'?['全部经验',...unique(rows.map(r=>r.category))]:[]
+    updates?['行业动态','学术进展'] : page==='people'?['全部经验',...unique(rows.map(r=>r.category))]:[]
   const active = models?Number(page==='operators'):Math.max(0,tabs.indexOf(state.tab))
   $('#tabs').innerHTML = tabs.map((t,i)=>'<button data-tab="'+e(i?t:'')+'" aria-pressed="'+(active===i)+'">'+e(tr(t))+'</button>').join('')
   const leaders = page==='board'&&active===1
@@ -208,7 +217,8 @@ function render() {
   const platformFilter=models?select('platform','全部来源',rows.some(r=>!r.hf&&!r.modelscope)?Object.keys(platforms):['hf','modelscope','both'],platforms):''
   $('#filters').innerHTML = tasks ? select('discipline','全部方向',rows.map(t=>t.discipline))+select('repo','全部仓库',rows.map(t=>t.repo))+
       (archived?'':select('cuda','全部 CUDA 状态',['missing','limited','unknown'],{...support,missing:'CUDA 待适配'})) :
-    page==='papers'?select('year','全部年份',rows.map(r=>r.year)) :
+    news?select('source','全部来源',rows.map(r=>r.source)) :
+    updates?select('category','全部方向',rows.map(r=>r.category))+select('year','全部年份',rows.map(r=>r.year)) :
     page==='people'?'':page==='board'?select('title','全部模型',rows.map(r=>r.title)):
     select('category','全部分类',rows.map(r=>r.category))+select('tag','技术标签',rows.flatMap(r=>r.tags))+platformFilter
   if (leaders) {
@@ -219,7 +229,8 @@ function render() {
   }
   const terms = (state.q||'').trim().split(/\s+/).map(normalize)
   const matching = rows.filter(r=>{
-    if (active && !models && !archived) {
+    if (news && state.source && state.source!==r.source) return false
+    if (active && !models && !archived && !updates) {
       if (tasks && state.tab==='CUDA 适配') { if(!r.cuda)return false }
       else if (tabs[active] !== (tasks?r.field:r.category)) return false
     }
@@ -244,12 +255,12 @@ function render() {
   const count = Math.ceil(hits.length/pageSize)
   const number = Math.max(1, Math.min(count,parseInt(state.page,10)||1))
   const offset = (number-1)*pageSize
-  const renderRow = tasks?recordTask:page==='board'?score:['papers','people'].includes(page)?reference:catalogRow
+  const renderRow = news?releaseRow:tasks?recordTask:page==='board'?score:['papers','people'].includes(page)?reference:catalogRow
   const help = tasks?action('criteria','收录标准')+link(root+'/issues','社区讨论'):scoped?action('criteria','标签说明'):page==='board'?action('rules','排名规则'):''
   const noun = tasks?'task':page==='board'?'benchmark group':'record'
   const countLabel = l(tasks?' 项任务':page==='board'?' 组实测':' 条记录',' '+noun+(hits.length===1?'':'s'))
   $('#summary').innerHTML='<div>'+hits.length+countLabel+
-    (Object.keys(state).some(k=>state[k]&&k!=='page'&&k!=='task')?action('reset','清除筛选'):'')+'</div>'+links(help)
+    (Object.keys(state).some(k=>state[k]&&k!=='page'&&k!=='task'&&!(updates&&k==='tab'))?action('reset','清除筛选'):'')+'</div>'+links(help)
   const pagination = count>1?'<div class="pager">'+(number>1?action('page','上一页',number-1):'')+'<span>'+number+' / '+count+'</span>'+
     (number<count?action('page','下一页',number+1):'')+'</div>':''
   $('#content').innerHTML = hits.length?'<div class="aa-list'+(tasks?' aa-grid':'')+'">'+hits.slice(offset,offset+pageSize).map(renderRow).join('')+'</div>'+pagination:
@@ -287,6 +298,10 @@ function navigate() {
   page = Object.hasOwn(pages,name)?name:'tasks'
   const params = new URLSearchParams(hash.slice(name.length+1))
   state = Object.fromEntries(params)
+  if (page==='papers') {
+    if (data.papers.some(r=>r.category===state.tab)) state.category=state.tab
+    if (state.category || state.year || state.item || state.tab==='全部论文') state.tab='学术进展'
+  }
   const legacy = new URLSearchParams(location.search).get('task')
   if (legacy && !state.task) state.task=legacy
   if (page==='models'&&['算子情况','算子目录'].includes(state.tab)) {page='operators';delete state.tab}
@@ -357,6 +372,11 @@ function bind() {
       if(state.platform && !(state.platform==='code'&&!tab))filters.platform=state.platform
       location.hash=route(tab?'operators':'models',filters)
     }
+    else if (page==='papers') {
+      clearTimeout(timer)
+      state={}
+      update({tab})
+    }
     else if (page==='tasks') update({tab,cuda:'',repo:'',discipline:''})
     else update({tab})
   }
@@ -366,7 +386,7 @@ function bind() {
       '<p>Check existing discussions first. Open a draft on GitHub, review it and follow up in the community repository after submitting.</p>')+
     links(link(root+'/issues','已有讨论'),contribute(pages[page][2])))
   $('.quickStart').onclick=()=>openPanel('AI 快速使用',
-    '<ol class="quickSteps"><li>'+l('配置 CUDA Atlas MCP。','Configure CUDA Atlas MCP.')+links(link(home,'选择客户端'),link(home+'guide.html','接口指南'))+'</li>'+
+    '<ol class="quickSteps"><li>'+l('配置 CUDA Atlas MCP。','Configure CUDA Atlas MCP.')+links(link(home+'guide.html','接口指南'))+'</li>'+
     '<li>'+l('搜索任务并核对上游原文。','Find a task and check the upstream source.')+'<p><code>search_tasks({"q":"NCCL"})</code></p></li>'+
     '<li>'+l('查看算子实现或推理基线。','Check kernel implementations or inference benchmarks.')+'<p><code>search_operators({"q":"RMSNorm"})</code><br><code>list_baselines({"q":"B300"})</code></p></li>'+
     '<li>'+l('用 prepare_post 整理复现证据，核对后在 GitHub 提交。','Draft your evidence with prepare_post. Review it before submitting on GitHub.')+'</li></ol>')
@@ -391,7 +411,7 @@ function bind() {
     switch(action) {
       case 'close': drawer.close(); break
       case 'criteria': showCriteria(); break
-      case 'reset': state={}; update({}); break
+      case 'reset': state=page==='papers'?{tab:state.tab}:{}; update({}); break
       case 'page': update({page:value}); $('.catalog').scrollIntoView(); break
       case 'detail': state.task=value; save(); openTask(value); break
       case 'share':
@@ -413,10 +433,10 @@ async function start() {
       getJSON('tasks.json?v=3'), getJSON('catalog.json?v=3'), getJSON('assets/en.json?v=3').catch(()=>({}))
     ])
     translations=content
-    data={tasks,archive:[],...catalog}
+    data={tasks,archive:[],...catalog,news:industryNews}
     bind()
   } catch {
-    $('#content').innerHTML='<div class="empty">'+l('暂时无法加载目录，请刷新页面重试。　','Could not load the directory. Refresh to retry. ')+link(root,'查阅仓库')+'</div>'
+    $('#content').innerHTML='<div class="empty">'+l('暂时无法加载目录，请刷新页面重试。','Could not load the directory. Refresh to retry.')+'</div>'
   }
 }
 document.querySelectorAll('[data-i]').forEach(el=>{el.innerHTML=icon(el.dataset.i)})

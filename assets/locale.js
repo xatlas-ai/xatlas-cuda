@@ -9,6 +9,9 @@ let english = false
 let translations = {}
 const l = (zh,en) => english ? en : zh
 const labels = {
+  '业界进展':'Updates', '行业动态':'Industry news',
+  '按时间查看 CUDA 生态的项目动态与研究成果。':'Browse project updates and research for CUDA by date.',
+  '搜索项目、版本或关键词…':'Search projects, versions or keywords…',
   '有适配记录':'With support', '有受限项':'With limits', '有待适配项':'With CUDA gaps', '有待核实项':'Needs review',
   'CUDA 适配':'CUDA support', 'CUDA 待适配':'CUDA gap', '已适配':'Supported', '受限':'Limited',
   '待适配':'Needs support', '待核实':'Unverified', '全部':'All', '标签说明':'Status guide',
@@ -63,7 +66,6 @@ function setLanguage(lang) {
   for (const [node,zh] of staticLabels) node.textContent = l(zh,node.dataset.en)
   for (const b of languageButtons) b.setAttribute('aria-pressed',String(b.dataset.directoryLang === lang))
   document.querySelector('nav').setAttribute('aria-label',l('主要导航','Main navigation'))
-  document.querySelector('.brand').title = l('返回 Agent 首页','Back to home')
   document.querySelector('#q').setAttribute('aria-label',l('搜索','Search'))
 }
 function preferredLanguage() {

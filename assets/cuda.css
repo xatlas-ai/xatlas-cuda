@@ -49,19 +49,24 @@
   #directory .catalog-row .chevron {grid-column:3}
   #directory #tabs {flex-wrap:wrap}
   [data-page="papers"] #directory .tools {flex-wrap:wrap}
-  [data-page="papers"] #directory #filters {flex:0 0 102px}
+  [data-page="papers"] #directory #filters {flex:1 1 100%}
   [data-page="papers"] #directory .search {flex:1 1 150px}
 }
 
 /* Same language controls and responsive navigation as Ascend Atlas. */
-.infraBar{color:#535c6b;background:#f8f9fa;border-bottom:1px solid #eceeef;font-size:13px}
-.infraLinks{display:flex;align-items:center;gap:12px;font-weight:550;white-space:nowrap}
-.infraLinks a{display:inline-flex;gap:6px;align-items:center;min-height:36px}
-.infraLinks>span{opacity:.5}
-.infraLinks a:hover{text-decoration:underline;text-underline-offset:4px}
-.infraLinks a:last-child{margin-left:auto}
 #directory .actions{gap:12px}
 #directory .brand img{color-scheme:light}
+.release-row{display:grid;grid-template-columns:100px 210px minmax(0,1fr) auto;align-items:baseline;gap:12px;padding:17px 20px;background:white;border:1px solid var(--line);border-radius:12px;line-height:1.55;font-size:15px;overflow-wrap:anywhere}
+.release-row time,.release-row small{color:#656d7b;font-size:13px;font-variant-numeric:tabular-nums}
+.release-row b{font-size:14px}
+.release-row strong{font-weight:550}
+.release-row:hover,.release-row:focus-visible{border-color:currentColor}
+.release-row:hover strong{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:920px){
+ .release-row{grid-template-columns:auto 1fr auto;gap:6px 12px;padding:14px}
+ .release-row strong{grid-row:2;grid-column:1/-1}
+ .release-row .accent{grid-area:1/3}
+}
 .directoryLang{display:inline-flex;flex:none;padding:3px;border:1px solid var(--line);border-radius:99px;background:#fafafa}
 .directoryLang button{padding:4px 10px;font-size:12px;line-height:1.6;border-radius:99px;color:#626873;font-weight:550;white-space:nowrap}
 .directoryLang [aria-pressed=true]{background:#ffebe1;color:#b6350f}
