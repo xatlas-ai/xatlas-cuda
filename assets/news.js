@@ -1,6 +1,30 @@
 // Official publication dates in UTC. Keep the summary specific to NVIDIA GPUs.
 const industryNews = [
   {
+    "date": "2026-12-28",
+    "source": "vime",
+    "version": "v0.4.0",
+    "zh": "新增在线 DSpark 和 EAGLE3 草稿训练，支持用 Sparse NCCL 同步变化的权重；两项功能不能同时启用",
+    "en": "Adds online DSpark and EAGLE3 draft training and sparse delta updates over NCCL. External draft training and sparse synchronization cannot be enabled together",
+    "url": "https://github.com/vllm-project/vime/releases/tag/v0.4.0"
+  },
+  {
+    "date": "2026-12-28",
+    "source": "CUTLASS",
+    "version": "v4.9.1",
+    "zh": "修复 4.9.0 的寄存器溢出性能回退，涉及 Hopper 的 SDPA 反向和 SM100 特化内核",
+    "en": "Fixes register spilling regressions in 4.9.0 affecting Hopper SDPA backward and warp-specialized SM100 kernels",
+    "url": "https://github.com/NVIDIA/cutlass/releases/tag/v4.9.1"
+  },
+  {
+    "date": "2026-12-26",
+    "source": "vLLM-Omni",
+    "version": "v0.36.0rc1",
+    "zh": "候选版对齐 vLLM 0.36.0，在 A100 单卡、16 并发、384 段参考音频下，Qwen3-TTS Base 声音克隆首音频包中位时延下降 13%",
+    "en": "Release candidate aligns with vLLM 0.36.0. Median time to first audio for Qwen3-TTS Base voice cloning fell 13% on one A100 at concurrency 16 with 384 reference clips",
+    "url": "https://github.com/vllm-project/vllm-omni/releases/tag/v0.36.0rc1"
+  },
+  {
     "date": "2026-12-25",
     "source": "vLLM",
     "version": "v0.36.0",

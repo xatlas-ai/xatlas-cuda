@@ -1,0 +1,37 @@
+name: CUDA release updates
+on:
+  schedule:
+    - cron: '37 1 * * *'
+  workflow_dispatch:
+    inputs:
+      preview:
+        type: boolean
+        default: true
+        description: Check sources without publishing
+permissions:
+  contents: write
+  pages: write
+concurrency: cuda-news
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7
+      - name: Collect official releases
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/sync_news.py
+      - run: node --check assets/news.js
+      - name: Publish changed data
+        if: github.event_name == 'schedule' || !inputs.preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- assets/news.js; then exit 0; fi
+          git add -- assets/news.js
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Index official CUDA releases'
+          git push origin HEAD:main
+          # A GITHUB_TOKEN push alone does not trigger branch-based Pages.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent

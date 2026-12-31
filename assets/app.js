@@ -489,7 +489,7 @@ async function start() {
   $('#content').textContent=l('加载中…','Loading…')
   try {
     const [tasks,catalog,content]=await Promise.all([
-      getJSON('tasks.json?v=3'), getJSON('catalog.json?v=3'), getJSON('assets/en.json?v=3').catch(()=>({}))
+      getJSON('tasks.json?v=3'), getJSON('catalog.json?v=4'), getJSON('assets/en.json?v=4').catch(()=>({}))
     ])
     translations=content
     data={tasks,archive:[],...catalog,news:industryNews}

@@ -7340,6 +7340,29 @@
   ],
   "projects": [
     {
+      "title": "vime",
+      "repo": "vllm-project/vime",
+      "category": "训练系统",
+      "summary": "连接 vLLM 采样与 Megatron 训练，比较 GRPO 的采样时延、完整步时和在线草稿训练开销。",
+      "tags": [
+        "GRPO",
+        "DSpark",
+        "vLLM"
+      ],
+      "url": "https://github.com/vllm-project/vime"
+    },
+    {
+      "title": "vLLM-Router",
+      "repo": "vllm-project/router",
+      "category": "推理系统",
+      "summary": "多副本路由与会话调度，按并发比较前缀复用、排队和端到端时延。",
+      "tags": [
+        "KV Cache",
+        "Routing"
+      ],
+      "url": "https://github.com/vllm-project/router"
+    },
+    {
       "title": "Kernels Community",
       "repo": "huggingface/kernels-community",
       "url": "https://github.com/huggingface/kernels-community",
@@ -9308,6 +9331,34 @@
     }
   ],
   "people": [
+    {
+      "title": "H20 上的 GRPO：区分 DSpark 采样收益和完整训练步收益",
+      "url": "https://github.com/vllm-project/vime/pull/632",
+      "summary": "Qwen3-4B，H20 ×4，2 个 Actor 设备和 2 个采样设备。固定 DAPO 数学题，每轮 32×8 条样本、回复上限 4096 tokens。与关闭投机相比，DSpark（k=7）每轮训练草稿 10 步并发布。作者在 3ecc7dda 上统计 30 轮（含首轮）：平均采样 223.4 → 168.7 s，含草稿更新的完整步时 426.0 → 377.0 s。复核时对齐回复长度和策略对数概率。本站未复测。",
+      "repo": "vllm-project/vime",
+      "category": "训练系统"
+    },
+    {
+      "title": "NCCL 多机训练突然变慢：检查各 rank 是否选错网卡",
+      "url": "https://developer.nvidia.com/blog/solve-nccl-communication-issues-faster-with-runtime-diagnostics/",
+      "summary": "NCCL 2.32：对运行中的任务执行 ncclras -D，比对各 rank 的传输路径、网卡和 NCCL_IB_HCA。NVIDIA 案例中，512 个 rank 里只有 504–511 因旧 /etc/nccl.conf 缺少该设置而走了存储网卡。统一配置后用相同拓扑和负载复测。若需主动带宽诊断，在下一次启动时设 NCCL_RUN_DIAGNOSTICS=1，它会同步运行并增加初始化时间。",
+      "repo": "NVIDIA/nccl",
+      "category": "多卡通信"
+    },
+    {
+      "title": "FlashInfer GDN：核对分块预填充和逐 token 解码的结果",
+      "url": "https://flashinfer.ai/2026/12/15/rl-ready-attention.html",
+      "summary": "在 SM100、SM103 或 SM107 上用 CUDA 13 版 PyTorch，固定 BF16 Q/K/V、128 维头和 FP32 状态。用 chunk_gated_delta_rule 对同一序列分别做整段前向和预填充后逐 token 追加；为每条序列独立分配状态槽。比较 64-token 分块边界两侧的输出，再改变同批序列检查逐位一致性。捕获 CUDA Graph 前先做一次 eager 调用。此检查针对算子，不保证整模型一致。",
+      "repo": "flashinfer-ai/flashinfer",
+      "category": "数值精度"
+    },
+    {
+      "title": "H20-3e 多轮 Agent 请求：检查队列压力与会话前缀复用",
+      "url": "https://vllm.ai/blog/2026-12-28-vllm-router-agent-aware-scheduling",
+      "summary": "AgentX Full，DeepSeek-V4.1-Flash-1017，vLLM 0.32.0 + DSpark。两台各 8 张 H20-3e，PD 混部，每机 TP4 × DP2。用 0.1.15 的会话哈希对照 d6d2811e 的容量筛选与 KV 感知调度。作者报告 64 并发输出吞吐 1788.05 tokens/s（+5.51%），128 并发两者接近。按并发分别比较排队时间、TTFT 和端到端时延；勿外推至 PD 分离或后续合入版本。",
+      "repo": "vllm-project/router",
+      "category": "推理服务"
+    },
     {
       "title": "vLLM 长提示词拖慢正在解码的短请求",
       "url": "https://docs.vllm.ai/en/stable/configuration/optimization/#performance-tuning-with-chunked-prefill",
