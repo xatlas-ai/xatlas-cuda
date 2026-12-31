@@ -1,0 +1,25 @@
+/* CUDA-specific additions to the Ascend Atlas directory layout. */
+#directory #filters .select {max-width:220px}
+#directory #filters select {text-overflow:ellipsis}
+[data-page="papers"] .aa-card summary strong {flex:1}
+[data-page="papers"] .aa-card summary>span {flex:none}
+#directory .jobfoot small {overflow-wrap:anywhere}
+#directory .catalog-row .catalog-name .pill {display:inline-block}
+.measure {display:grid;grid-template-columns:1fr auto;align-items:baseline;column-gap:10px;margin:16px 0}
+.measure strong {font-size:14px}
+.measure b {color:var(--accent);font-variant-numeric:tabular-nums}
+.measure meter,.measure small {grid-column:1/-1;width:100%;color:var(--gray)}
+.measure meter {height:14px;border:0;background:transparent}
+.measure meter::-webkit-meter-bar {background:#f3f3f5;border:0}
+.measure meter::-webkit-meter-optimum-value {background:#ff6b38}
+.measure meter::-moz-meter-bar {background:#ff6b38}
+@media(max-width:760px){
+  #directory #filters .select {max-width:none}
+  #directory #filters select {width:100%}
+  .measure b {font-size:12px}
+  #directory .catalog-row .chevron {grid-column:3}
+  #directory #tabs {flex-wrap:wrap}
+  [data-page="papers"] #directory .tools {flex-wrap:wrap}
+  [data-page="papers"] #directory #filters {flex:0 0 102px}
+  [data-page="papers"] #directory .search {flex:1 1 150px}
+}

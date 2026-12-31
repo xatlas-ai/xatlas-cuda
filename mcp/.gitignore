@@ -1,0 +1,4 @@
+/.test-cache/
+/fixture-*/
+/*.tgz
+/node_modules/

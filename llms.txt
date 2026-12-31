@@ -1,0 +1,10 @@
+# CUDA Atlas · NVIDIA GPUs
+Landing and setup: https://xatlas-ai.github.io/atlas-commons/infra/cuda/
+Community: https://xatlas-ai.github.io/xatlas-cuda/
+Task index: ./tasks.json (array). Open ./#tasks?task=ID. Follow source for the upstream issue, documentation, or paper.
+Catalog: ./catalog.json (models, operators, projects, people, papers, board).
+Local MCP (Node.js 22+): npx -y --package=https://xatlas-ai.github.io/xatlas-cuda/cuda-atlas-mcp.tgz cuda-atlas-mcp
+Tools: search_tasks, get_task, search_models, search_operators, search_projects, search_papers, search_experiences, list_baselines, prepare_post.
+Example: search_tasks({"q":"NCCL"}), get_task({"id":1001}).
+Tasks are proposals to reproduce; upstream reports are not independent measurements. Check source status and hardware, shapes, precision, software versions and measurement boundaries before comparing results.
+Draft a sanitized report with prepare_post. It does not submit. Contributions: https://github.com/xatlas-ai/xatlas-cuda/issues
