@@ -378,6 +378,7 @@ async function searchPeople(args) {
     if (!row || typeof row !== 'object') return false;
     if (args.category && row.category !== args.category) return false;
     if (args.repo && row.repo !== args.repo) return false;
+    if (args.status && row.status !== args.status) return false;
     return matchesTerms(row, en, terms);
   });
   return paginate(matches, args);
@@ -499,6 +500,11 @@ const gpuParam = {
   description: '按 GPU 型号过滤，例如 H100、H200、B200、GB200、GB300、A100；匹配 tags、标题或 repo，大小写不敏感。',
 };
 const yearParam = { type: 'integer', minimum: 1, maximum: 9999, description: '发表年份，例如 2024。' };
+const experienceStatus = {
+  type: 'string',
+  enum: ['method', 'reported'],
+  description: 'CUDA 社区经验来源：method 为公开方法，reported 为作者实测（未经本站独立复测）。',
+};
 
 function searchProperties(fields = {}) {
   return { query: queryParam, q: qParam, ...fields, offset: offsetParam, limit: limitParam };
@@ -533,11 +539,11 @@ export const cudaTools = [
     '查找研究论文与复现建议；支持 query/q、分类、仓库和年份过滤。',
     searchProperties({ category: categoryParam, repo: repoParam, year: yearParam })),
   tool('search_experiences',
-    '检索 CUDA 社区工程经验和实战案例（people 数据）；支持 query/q、分类和仓库过滤。',
-    searchProperties({ category: categoryParam, repo: repoParam })),
+    '检索 CUDA 社区工程经验（people 数据）：method 为公开方法，reported 为作者实测；支持 query/q、分类、仓库和来源过滤。',
+    searchProperties({ category: categoryParam, repo: repoParam, status: experienceStatus })),
   tool('search_community',
-    '检索 CUDA 社区经验与工程 field notes（people 数据，与 search_experiences 为同一查询）；支持 query/q、分类和仓库过滤。',
-    searchProperties({ category: categoryParam, repo: repoParam })),
+    '检索 CUDA 社区经验与工程 field notes（people 数据，与 search_experiences 为同一查询）；支持 query/q、分类、仓库和来源过滤。',
+    searchProperties({ category: categoryParam, repo: repoParam, status: experienceStatus })),
   tool('search_frameworks',
     '检索 CUDA 框架、库与开源项目（projects 中的 CUDA 框架/库项目，不是 Ascend 框架覆盖矩阵）；支持 query/q、分类、标签、仓库和 GPU 型号过滤。',
     searchProperties({ category: categoryParam, tag: tagParam, repo: repoParam, gpu: gpuParam })),
@@ -545,10 +551,10 @@ export const cudaTools = [
     '在 CUDA Atlas 任务中检索原始来源为 GitHub Issue 的记录（query/q、repo、cuda、field）；返回站内收录的任务快照，至少包含 id/title/source/task_url，不是实时 issue/PR 元数据。',
     searchProperties({ repo: repoParam, cuda: cudaScope, field: fieldParam })),
   tool('list_baselines',
-    '列出公开基准条目、单位、数据来源与各行结果；支持 query/q 和 category 过滤，返回原始 board 记录（含 rows/unit/url）。',
+    '列出模型推理基线；返回原始 board 记录，其中 groups[].rows 按固定模型、版本、精度、卡型/卡数、拓扑、负载、缓存和统计口径分组。支持 query/q 和 category 过滤。',
     searchProperties({ category: categoryParam })),
   tool('list_inference_baselines',
-    'list_baselines 的同义工具（Ascend 命名）：列出公开推理基准条目、单位、数据来源与各行结果；支持 query/q 和 category 过滤。',
+    'list_baselines 的同义工具（Ascend 命名）：列出模型推理基线，返回 groups[].rows 原始 board 记录；支持 query/q 和 category 过滤。',
     searchProperties({ category: categoryParam })),
   tool('prepare_post',
     '生成 CUDA Atlas GitHub Issue 草稿和预填链接；不登录、不提交，target 固定为 https://github.com/xatlas-ai/xatlas-cuda/issues/new。title 不得换行，拒绝凭据等敏感内容。task 是 task_id 的别名；kind/link 仅为 Ascend 兼容字段。',

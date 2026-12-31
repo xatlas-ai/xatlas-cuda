@@ -51,11 +51,11 @@ npm install -g https://xatlas-ai.github.io/xatlas-cuda/cuda-atlas-mcp.tgz
 | `search_operators` | CUDA 算子与实现仓库；过滤同 `search_models` |
 | `search_projects` | CUDA 开源项目；`cuda`/`platform` 按关联模型、算子和任务推导 |
 | `search_papers` | 研究论文与复现建议 |
-| `search_experiences` | 社区工程经验和实战案例（`people` 数据） |
+| `search_experiences` | 社区工程经验（`people`）：`method` 公开方法、`reported` 作者实测；可按 `status` 筛选 |
 | `search_community` | 同 `search_experiences` 的 CUDA 社区经验入口 |
 | `search_frameworks` | CUDA 框架、库和项目（不是 Ascend 覆盖矩阵） |
 | `trace_issues` | 在已收录任务中查找来源为 GitHub Issue 的记录；不是实时 issue/PR 查询 |
-| `list_baselines` / `list_inference_baselines` | MLPerf 推理基准条目、单位、来源和各行结果 |
+| `list_baselines` / `list_inference_baselines` | 模型推理基线；原始 `board` 记录中的 `groups[].rows` 按模型、版本、精度、卡型/卡数、拓扑、负载和统计口径分组 |
 | `prepare_post` | 在本机生成 CUDA Atlas GitHub Issue 草稿和预填链接；不登录、不提交 |
 
 检索参数：
