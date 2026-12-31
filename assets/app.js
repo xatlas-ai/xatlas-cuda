@@ -304,7 +304,7 @@ async function getJSON(url) {
 
 const searchIndex = new WeakMap()
 function renderStats() {
-  $('#stats').innerHTML=[['projects','开源仓库'],['models','收录模型'],['operators','算子实现'],['tasks','社区任务']].map(([key,label])=>
+  $('#stats').innerHTML=[['projects','框架与工具'],['models','收录模型'],['tasks','待完成任务'],['people','社区经验']].map(([key,label])=>
     '<a href="#'+key+'"><strong>'+data[key].length+'</strong>'+tr(label)+'</a>').join('')
 }
 function bind() {
