@@ -54,6 +54,12 @@
 }
 
 /* Same language controls and responsive navigation as Ascend Atlas. */
+.infraBar{color:#535c6b;background:#f8f9fa;border-bottom:1px solid #eceeef;font-size:13px}
+.infraLinks{display:flex;align-items:center;gap:12px;font-weight:550;white-space:nowrap}
+.infraLinks a{display:inline-flex;gap:6px;align-items:center;min-height:36px}
+.infraLinks>span{opacity:.5}
+.infraLinks a:hover{text-decoration:underline;text-underline-offset:4px}
+.infraLinks a:last-child{margin-left:auto}
 #directory .actions{gap:12px}
 .directoryLang{display:inline-flex;flex:none;padding:3px;border:1px solid var(--line);border-radius:99px;background:#fafafa}
 .directoryLang button{padding:4px 10px;font-size:12px;line-height:1.6;border-radius:99px;color:#626873;font-weight:550;white-space:nowrap}
