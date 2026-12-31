@@ -34,18 +34,31 @@
 [data-page="papers"] .aa-card summary>span {flex:none}
 #directory .jobfoot small {overflow-wrap:anywhere}
 #directory .catalog-row .catalog-name .pill {display:inline-block}
-.measure {display:grid;grid-template-columns:1fr auto;align-items:baseline;column-gap:10px;margin:16px 0}
-.measure strong {font-size:14px}
-.measure b {color:var(--accent);font-variant-numeric:tabular-nums}
-.measure meter,.measure small {grid-column:1/-1;width:100%;color:var(--gray)}
-.measure meter {height:14px;border:0;background:transparent}
-.measure meter::-webkit-meter-bar {background:#f3f3f5;border:0}
-.measure meter::-webkit-meter-optimum-value {background:#ff6b38}
-.measure meter::-moz-meter-bar {background:#ff6b38}
+.field-note summary strong{flex:1}
+.field-note summary>span{flex:none}
+.field-note h4{font-size:14px;margin-top:16px}
+.field-note .aa-label{margin-top:12px}
+.field-note small{color:#626c7a}
+.score-card .score-title h3{min-width:0}
+.score-card .benchLimits select{min-width:0;max-width:200px}
+.score-card .bench-group .aa-links{margin-bottom:14px}
+.score-card .bench-method p{font-size:13px}
+[data-page=board] #directory #filters .select{max-width:170px}
+[data-page=board] #directory #filters select{width:100%}
+[data-page=board] #directory #filters [data-filter=model]{max-width:100%}
+@media(max-width:1050px){
+  [data-page=board] #directory .tools{flex-wrap:wrap}
+  [data-page=board] #directory #filters .select{max-width:none}
+}
 @media(max-width:760px){
   #directory #filters .select {max-width:none}
   #directory #filters select {width:100%}
-  .measure b {font-size:12px}
+  .field-note summary{display:grid;grid-template-columns:1fr auto;gap:8px}
+  .field-note summary>span{grid-column:1;margin:0}
+  .field-note summary:after{grid-column:2;grid-row:1/3}
+  [data-page=board] #directory #filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  [data-page=board] #directory #filters .select{width:100%}
+  .score-card .benchLimits select{width:100%;max-width:100%}
   #directory .catalog-row .chevron {grid-column:3}
   #directory #tabs {flex-wrap:wrap}
   [data-page="papers"] #directory .tools {flex-wrap:wrap}
@@ -88,7 +101,7 @@
 @media(max-width:760px){
  #directory .actions{gap:6px}
  .directoryLang button{padding:4px 7px}
- :lang(en) #directory #stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+ :lang(en) body:not(.onBoard) #directory #stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
  :lang(en) #directory #stats a{margin:0;padding:0}
  :lang(en) #directory #filters .select{flex:1 1 42%}
  :lang(en) #directory #summary{height:auto;flex-wrap:wrap;gap:8px;padding-block:14px}
@@ -124,6 +137,10 @@
  :lang(en) #directory #stats a+a:before{display:none}
 }
 @media (max-width:570px){
+ :lang(en) #directory .chip{right:-10%;width:43%}
+ .score-card .bench-metrics button{text-align:center;overflow-wrap:normal}
+ .score-card .bench-metrics{display:flex}
+ .score-card .bench-metrics button{padding-inline:8px}
  :lang(en) #directory nav{height:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:0}
  :lang(en) #directory nav a{height:38px;white-space:normal;line-height:1.15;text-align:center;justify-content:center}
  :lang(en) #directory .head{align-content:center}

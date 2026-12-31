@@ -1,4 +1,5 @@
 'use strict'
+import {metrics, available, evaluate, matchesScene, contributors} from './metrics.js'
 const icons={
  done:'M4.5 12.5l5 5 10-11',clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',
  models:'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',
@@ -19,9 +20,9 @@ const pages = {
   models: ['模型与算子','查看模型权重、算子实现与 CUDA 验证方法。','发布任务','搜索模型、任务或技术关键词…'],
   operators: ['模型与算子','从输入形状、精度和硬件条件出发，查找算子实现。','发布任务','搜索算子、仓库或技术关键词…'],
   projects: ['开源仓库','查找 NVIDIA GPU 训练、推理、算子与开发工具。','推荐仓库','搜索仓库、框架或工具…'],
-  people: ['社区经验','从工程现场的问题出发，查阅技术文档并设计对照实验。','分享经验','搜索故障现象、场景或工具…'],
+  people: ['社区经验','查看训练、推理与算子实践，核对操作步骤、验证结果和适用条件。','分享经验','搜索故障现象、场景或工具…'],
   papers: ['业界进展','按时间查看 CUDA 生态的项目动态与研究成果。','推荐论文','搜索论文、关键词或仓库…'],
-  board: ['排行榜','按模型、测试场景和卡数分组，对比公开实测。','分享实测','搜索模型、卡型或提交方…']
+  board: ['排行榜','展开一个模型，查看不同方案在相同条件下的实测表现。','分享实测','搜索模型、卡型或提交方…']
 }
 const e = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const link = (url,title) => /^https:\/\//.test(url) ? '<a class="accent" href="'+e(url)+'" target="_blank" rel="noopener noreferrer">'+e(tr(title))+' ↗</a>' : ''
@@ -191,6 +192,7 @@ function catalogRow(r) {
       if (n) actions.push(jump(section,tr(label)+' · '+n,filters))
     }
   } else {
+    if (r.benchmark) actions.push(jump('board','模型推理基线',{model:r.benchmark}))
     for (const id of r.taskIds||[]) {
       const task = data.tasks.find(t=>t.id===id)
       if (task) actions.push(jump('tasks','#'+id+' '+tr(task.title),{task:id}))
@@ -210,17 +212,112 @@ function catalogRow(r) {
 
 function reference(r) {
   const task = data.tasks.find(t=>t.source===r.url)
+  if (r.status) return '<details class="aa-card field-note"'+(state.item===r.title?' open':'')+'><summary><strong>'+
+    e(tr(r.title))+'</strong><span>'+pills(r.category,r.status==='reported'?'作者实测':'公开方法')+'</span></summary>'+
+    '<div class="aa-label">'+pills(r.tags)+'</div><p>'+e(tr(r.summary))+'</p>'+
+    (r.steps?'<h4>'+l('操作步骤','Steps')+'</h4><p>'+e(tr(r.steps))+'</p>':'')+
+    (r.verify?'<h4>'+l('验证与限制','Checks and limits')+'</h4><p>'+e(tr(r.verify))+'</p>':'')+
+    '<small>'+e([r.author,r.date,r.summary.includes('本站未复测')?'':l('本站未复测','Not retested by CUDA Atlas')].filter(Boolean).join(' · '))+'</small>'+
+    links(link(r.url,l('原始资料','Original source')),link('https://github.com/'+r.repo,r.repo),
+      task?jump('tasks',l('复现任务 #','Reproduction task #')+task.id,{task:task.id}):'')+'</details>'
   return '<details class="aa-card"><summary><strong>'+e(tr(r.title))+'</strong><span>'+pills(r.year,r.category)+'</span></summary>'+
     '<p>'+e(tr(r.summary))+'</p>'+links(link(r.url,r.year?'论文原文':'工程文档'),link('https://github.com/'+r.repo,r.repo),
     task?jump('tasks',l('复现任务 #','Reproduction task #')+task.id,{task:task.id}):'')+'</details>'
 }
 
+const fmt=v=>Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:6}):'—'
+const metricLabel=k=>l(metrics[k][0],metrics[k][1])
+const isPaired=g=>available(g).some(k=>evaluate(g,k).comparable)
+const groupCount=n=>n+l(' 组实测',n===1?' group':' groups')
+function comparison(g,metric) {
+  const {comparable,rows}=evaluate(g,metric)
+  const cols=[metric,...available(g).filter(k=>k!==metric)]
+  const arrow=metrics[metric][3]?'↑':'↓'
+  const heading=cols.map(k=>'<th>'+metricLabel(k)+(k===metric&&comparable?' '+arrow:'')+' <small>'+metrics[k][2]+'</small></th>').join('')
+  const tone=r=>r.change>0?'gain':r.change<0?'loss':''
+  const change=r=>r.isBaseline?l('基线','Baseline'):!r.rank?'—':r.change===0?l('持平','Tie'):
+    (r.change>0?l('改善 ','Better '):l('变差 ','Worse '))+Math.abs(r.change).toFixed(2)+'%'
+  const cells=rows.map(r=>{
+    return '<tr><td>'+(r.rank?'<b>#'+r.rank+'</b> ':'')+e(tr(r.name))+'</td>'+
+      cols.map(k=>'<td>'+fmt(r[k])+'</td>').join('')+
+      (comparable?'<td class="'+tone(r)+'">'+change(r)+'</td>':'')+'</tr>'
+  }).join('')
+  const scale=Math.max(1,...rows.map(r=>Math.abs(r.change||0)))
+  const plot=comparable?'<div class="run-plot">'+rows.filter(r=>r.rank&&!r.isBaseline).map(r=>
+    '<div><span>'+e(tr(r.name))+'</span><span class="plot-track" aria-hidden="true"><i class="'+tone(r)+
+    '" style="width:'+Math.abs(r.change)*50/scale+'%"></i></span><strong class="'+tone(r)+'">'+change(r)+'</strong></div>'
+  ).join('')+'</div>':''
+  const load=[g.inputTokens&&l('输入 ','Input ')+fmt(g.inputTokens),g.outputTokens&&l('输出 ','Output ')+fmt(g.outputTokens),
+    g.concurrency&&l('并发 ','Concurrency ')+g.concurrency,tr(g.workload)].filter(Boolean)
+  const evidence=[g.system,g.version,g.quality&&l('正确性证据：','Quality evidence: ')+tr(g.quality),tr(g.note),
+    cols.includes('tokensPerCardSec')&&l('单卡吞吐按物理卡数折算。','Per-GPU throughput uses physical GPU count.')].filter(Boolean)
+  return '<section class="bench-group"><div class="aa-label">'+pills(g.framework,g.cards+' × '+g.chip,g.precision,g.variable,
+    comparable&&l('有正确性验证','Quality checked by source'))+'</div>'+
+    '<p>'+e(load.join(' · '))+'</p><div class="benchScroll" tabindex="0"><table><thead><tr><th>'+l('方案','Run')+'</th>'+heading+
+    (comparable?'<th>'+l('相对基线','vs. baseline')+'</th>':'')+'</tr></thead><tbody>'+cells+'</tbody></table></div>'+plot+
+    '<details class="bench-method"><summary>'+l('环境与验证依据','Setup and evidence')+'</summary>'+
+    evidence.map(s=>'<p>'+e(s)+'</p>').join('')+'</details>'+
+    links(link(g.url,[g.author,g.date].filter(Boolean).join(' · ')),g.protocol?link(g.protocol,l('测试方法','Protocol')):'')+'</section>'
+}
+
 function score(r) {
-  const max = Math.max(...r.rows.map(result=>result.value))
-  return '<article class="aa-card"><h3>'+e(tr(r.title))+'</h3><p>'+e(tr(r.summary))+'</p>'+
-    r.rows.map((row,i)=>'<div class="measure"><strong>'+e((i+1)+'. '+row.name)+'</strong><b>'+e(row.value.toLocaleString('en-US')+' '+r.unit)+
-      '</b><meter min="0" max="'+max+'" value="'+row.value+'"></meter><small>'+e(tr(row.detail))+'</small></div>').join('')+
-    links(link(r.url,'MLPerf 原始数据'),contribute('分享实测'))+'</article>'
+  const paired=r.groups.filter(isPaired).length
+  const chips=unique(r.groups.map(g=>g.chip)).join(' · ')
+  const info=paired?paired+l(' 组对照',' controlled'):l('仅供参考','Reference only')
+  return '<details class="aa-card score-card" data-model="'+e(r.title)+'"'+(state.model===r.title?' open':'')+'>'+
+    '<summary class="score-title"><h3>'+e(r.title)+'</h3><small>'+e(chips)+'　'+groupCount(r.groups.length)+' · '+info+'</small>'+
+    '<i class="chevron">'+icon('down')+'</i></summary><div class="score-body"></div></details>'
+}
+
+function bindScore(card,r) {
+  const body=card.querySelector('.score-body')
+  const keys=unique(r.groups.flatMap(available))
+  const preferred=keys.find(k=>r.groups.some(g=>evaluate(g,k).comparable))||keys[0]
+  let selected=preferred, extra={}
+  function refresh(){
+    const choices=[['framework',l('全部框架','Framework')],['precision',l('全部精度','Precision')],
+      ['cards',l('全部卡数','GPU count')],['inputTokens',l('输入长度','Input tokens')],['concurrency',l('全部并发','Concurrency')]]
+    const limits=choices.map(([key,label])=>{
+      const vals=unique(r.groups.map(g=>g[key])).sort((a,b)=>String(a).localeCompare(String(b),'en',{numeric:true}))
+      if(vals.length<=1)return ''
+      return '<label class="select"><select name="'+key+'" aria-label="'+label+'"><option value="">'+label+'</option>'+
+        vals.map(v=>'<option value="'+e(v)+'" '+(extra[key]===String(v)?'selected':'')+'>'+e(v)+'</option>').join('')+'</select>'+icon('down')+'</label>'
+    }).join('')
+    const buttons=keys.map(k=>'<button data-metric="'+k+'" aria-pressed="'+(selected===k)+'">'+metricLabel(k)+
+      (r.groups.some(g=>evaluate(g,k).comparable)?(metrics[k][3]?' ↑':' ↓'):'')+'</button>').join('')
+    const tools='<div class="bench-tools"><div class="bench-metrics">'+buttons+'</div>'+
+      (limits?'<div class="benchLimits">'+limits+'<button data-clear>'+l('重置','Reset')+'</button></div>':'')+'</div>'
+    const ranked=[],refs=[]
+    for(const g of r.groups){
+      if(!available(g).includes(selected)||Object.keys(extra).some(k=>extra[k]&&String(g[k])!==extra[k]))continue
+      const result=comparison(g,selected)
+      if(evaluate(g,selected).comparable)ranked.push(result)
+      else refs.push(result)
+    }
+    const reference=refs.length?'<details class="bench-ref" '+(ranked.length?'':'open')+'><summary>'+
+      l('参考数据 · ','Reference · ')+groupCount(refs.length)+l('，未参与排名',' · not ranked')+'</summary>'+refs.join('')+'</details>':''
+    body.innerHTML=tools+ranked.join('')+reference+(!refs.length&&!ranked.length?'<p>'+l('没有符合条件的实测。','No matching measurements.')+'</p>':'')+
+      links(r.modelTitle?jump('models','模型目录',{item:r.modelTitle}):'',contribute('分享实测'))
+  }
+  card.ontoggle=()=>{if(card.open&&!body.childElementCount) refresh()}
+  if(card.open) refresh()
+  body.onclick=ev=>{
+    const b=ev.target.closest('button')
+    if(!b)return
+    if(b.dataset.metric) selected=b.dataset.metric
+    if(b.hasAttribute('data-clear')){extra={};selected=preferred}
+    refresh()
+  }
+  body.onchange=ev=>{extra[ev.target.name]=ev.target.value;refresh()}
+}
+function boardRules(){
+  openPanel('排名规则',[
+    l('每个模型单独比较。在同一组里固定权重、卡型与物理卡数、版本、精度、拓扑、负载、缓存及统计口径，只改变待测项。','Compare each model independently. Fix weights, GPU type and count, versions, precision, topology, load, cache and measurement method. Vary only the tested setting.'),
+    l('有明确基线、同组实测和正确性证据才排名。相同数值并列，缺测显示 —。吞吐越高越好，时延和峰值显存越低越好；变化以基线为分母。速度排名不代表质量排名。','Ranking requires a baseline, matched measurements and quality evidence. Ties share a rank; — means missing. Higher throughput and lower latency or peak memory are better. Changes use the baseline as denominator. Ranks describe speed, not quality.'),
+    l('输出吞吐只计服务生成的 token，不含输入、缓存命中或仅解码速率。单卡按物理卡数折算。TTFT 计首个 token，TPOT 计后续每个 token，端到端计完整请求。Goodput 只计满足指定时延门槛的请求。','Output throughput counts generated tokens across the service, excluding input, cache hits and decode-only rates. Per-GPU rates use physical cards. TTFT measures first token, TPOT subsequent tokens, and end-to-end latency the full request. Goodput counts requests meeting stated latency targets.'),
+    l('交互推理看 TTFT，高并发要求并发或上限至少为 8，长上下文要求输入或平均输入至少为 32K。筛选不会合并不同场景。建议预热后至少三轮配对，报告分位数与正确性。','Interactive results require TTFT. High concurrency requires at least 8 concurrent requests or a limit of 8 or more. Long context requires at least 32K input or mean input tokens. Filters never pool cases. Report correctness and percentiles over at least three paired rounds after warm-up.'),
+    l('这里展示来源方的公开结果。MLPerf 独立系统提交和 Qwen 官方测速仅作参考。展开“环境与验证依据”查看每组边界。','These are published measurements. Standalone MLPerf submissions and Qwen speed tables are references only. Expand Setup and evidence for scope.')
+  ].map(s=>'<p>'+s+'</p>').join(''))
 }
 
 function select(key,label,values,names={}) {
@@ -237,6 +334,7 @@ function releaseRow(r) {
 }
 
 function render() {
+  const board = page==='board'
   const models = page==='models'||page==='operators'
   const scoped = models || page==='projects'
   const tasks = page==='tasks'
@@ -249,7 +347,7 @@ function render() {
   document.body.classList.toggle('onBoard',page==='board')
   document.title = title+' · CUDA Atlas'
   $('h1').textContent = title
-  $('#subtitle').textContent = subtitle
+  $('#subtitle').textContent = board && state.tab==='贡献榜' ? l('贡献积分按验收记录累计。','Community points reflect accepted contributions.') : subtitle
   $('#publish span').textContent = publish
   $('#publish').hidden = news
   $('#q').placeholder = news ? tr('搜索项目、版本或关键词…') : placeholder
@@ -271,16 +369,23 @@ function render() {
       (archived?'':select('cuda','全部 CUDA 状态',['missing','limited','unknown'],{...support,missing:'CUDA 待适配'})) :
     news?select('source','全部来源',rows.map(r=>r.source)) :
     updates?select('category','全部方向',rows.map(r=>r.category))+select('year','全部年份',rows.map(r=>r.year)) :
-    page==='people'?'':page==='board'?select('title','全部模型',rows.map(r=>r.title)):
+    page==='people'?select('status','全部证据',['reported','method'],{reported:'作者实测',method:'公开方法'})+
+      select('repo','全部仓库',rows.map(r=>r.repo)):
+    board?select('model','全部模型',rows.map(r=>r.title))+select('chip','全部卡型',rows.flatMap(r=>r.groups.map(g=>g.chip)))+
+      select('scene','全部场景',['interactive','busy','long'],{interactive:'交互推理',busy:'高并发服务',long:'长上下文'})+
+      select('evidence','全部证据',['paired','reference'],{paired:'有对照',reference:'仅供参考'}):
     select('category','全部分类',rows.map(r=>r.category))+select('tag','技术标签',rows.flatMap(r=>r.tags))+platformFilter
   if (leaders) {
-    $('#summary').textContent = l('按社区仓库已合并的公开 PR 数量统计。','Ranked by merged pull requests in the community repository.')
-    $('#content').textContent=l('正在加载…','Loading…')
     loadLeaders()
     return
   }
   const terms = (state.q||'').trim().split(/\s+/).map(normalize)
-  const matching = rows.filter(r=>{
+  const results = board ? rows.filter(r=>!state.model||r.title===state.model).map(r=>({
+    ...r,groups:r.groups.filter(g=>(!state.chip||state.chip===g.chip)&&matchesScene(g,state.scene)&&
+      (!state.evidence||isPaired(g)===(state.evidence==='paired'))&&
+      terms.every(t=>searchIndex.get(g).includes(t)))
+  })).filter(r=>r.groups.length) : rows
+  const matching = results.filter(r=>{
     if (news && state.source && state.source!==r.source) return false
     if (active && !models && !archived && !updates) {
       if (tasks && state.tab==='CUDA 适配') { if(!r.cuda)return false }
@@ -290,10 +395,10 @@ function render() {
     if (state.platform==='both' && !(r.hf && r.modelscope)) return false
     if (state.platform==='code' && (r.hf || r.modelscope)) return false
     if (['hf','modelscope'].includes(state.platform) && !r[state.platform]) return false
-    if (['discipline','repo','category','year','title'].some(k=>state[k]&&String(r[k])!==state[k])) return false
+    if (['discipline','repo','category','year','title','status'].some(k=>state[k]&&String(r[k])!==state[k])) return false
     if (state.tag && !r.tags?.includes(state.tag)) return false
     const text = searchIndex.get(r)
-    return terms.every(term=>text.includes(term))
+    return board || terms.every(term=>text.includes(term))
   })
   if (scoped) {
     $('#adaptFilter').innerHTML=['','supported','limited','missing','unknown'].map(key=>{
@@ -309,27 +414,30 @@ function render() {
   const offset = (number-1)*pageSize
   const renderRow = news?releaseRow:tasks?recordTask:page==='board'?score:['papers','people'].includes(page)?reference:catalogRow
   const help = tasks?action('criteria','收录标准')+link(root+'/issues','社区讨论'):scoped?action('criteria','标签说明'):page==='board'?action('rules','排名规则'):''
-  const noun = tasks?'task':page==='board'?'benchmark group':'record'
-  const countLabel = l(tasks?' 项任务':page==='board'?' 组实测':' 条记录',' '+noun+(hits.length===1?'':'s'))
+  const noun = tasks?'task':board?'model':'record'
+  const countLabel = l(tasks?' 项任务':board?' 个模型':' 条记录',' '+noun+(hits.length===1?'':'s'))+
+    (board?' · '+groupCount(hits.reduce((n,r)=>n+r.groups.length,0)):'')
   $('#summary').innerHTML='<div>'+hits.length+countLabel+
     (Object.keys(state).some(k=>state[k]&&k!=='page'&&k!=='task'&&!(updates&&k==='tab'))?action('reset','清除筛选'):'')+'</div>'+links(help)
   const pagination = count>1?'<div class="pager">'+(number>1?action('page','上一页',number-1):'')+'<span>'+number+' / '+count+'</span>'+
     (number<count?action('page','下一页',number+1):'')+'</div>':''
   $('#content').innerHTML = hits.length?'<div class="aa-list'+(tasks?' aa-grid':'')+'">'+hits.slice(offset,offset+pageSize).map(renderRow).join('')+'</div>'+pagination:
     '<div class="empty">'+l('暂无匹配记录。','No matching records. ')+action('reset','清除筛选')+'</div>'
+  if (board) document.querySelectorAll('.score-card').forEach((card,i)=>bindScore(card,hits[offset+i]))
 }
 
-async function loadLeaders() {
-  const area = document.createElement('div')
-  $('#content').replaceChildren(area)
-  const url = root+'/pulls?q=is%3Apr+is%3Amerged'
-  try {
-    const merged = await getJSON('https://api.github.com/search/issues?q=repo:xatlas-ai/xatlas-cuda+is:pr+is:merged&per_page=100')
-    const totals = new Map()
-    for (const pr of merged.items) totals.set(pr.user.login,(totals.get(pr.user.login)||0)+1)
-    area.innerHTML = (totals.size ? [...totals].sort((a,b)=>b[1]-a[1]).map(([name,n],i)=>'<article class="aa-card"><strong>#'+(i+1)+'　'+e(name)+'</strong>　'+n+l(' 个 PR',' PR'+(n===1?'':'s'))+'</article>').join(''):
-      l('<p>首个社区 PR 合并后将在这里上榜。</p>','<p>Contributors appear here after their first merged PR.</p>'))+links(link(url,'最近 100 个合并记录'))
-  } catch {area.innerHTML = links(link(url,'前往 GitHub 查看已合并记录'))}
+function loadLeaders() {
+  const list=contributors(data.awards||[],state.period)
+  $('#summary').innerHTML='<div class="bench-metrics">'+[['',l('总榜','All time')],['month',l('月榜','Month')],['year',l('年榜','Year')]]
+    .map(([v,label])=>'<button data-action="period" data-value="'+v+'" aria-pressed="'+((state.period||'')===v)+'">'+label+'</button>').join('')+'</div>'+action('points',l('积分规则','Points guide'))
+  let rank=0
+  $('#content').innerHTML='<div class="aa-list">'+(list.length?list.map((user,i)=>{
+    if(user.ap!==list[i-1]?.ap)rank=i+1
+    return '<article class="aa-card"><strong>#'+rank+'　'+e(user.login)+'</strong>　'+user.ap+' AP'+
+      user.awards.map(a=>links(link(a.url,a.date+' · CUDA #'+a.taskId+' · '+a.ap+' AP'))).join('')+'</article>'
+  }).join(''):'<section class="aa-card"><h3>'+l('当前周期暂无验收记录','No accepted results for this period')+'</h3><p>'+
+    l('提交公开 PR 或复验报告，维护者验收后记入贡献榜。','Submit a public PR or reproduction report. Points are credited after maintainer review.')+'</p>'+
+    links(jump('tasks','社区任务'),link(root+'/pulls?q=is%3Apr+is%3Amerged',l('已合并 PR','Merged PRs')))+'</section>')+'</div>'
 }
 
 function save() {
@@ -350,6 +458,10 @@ function navigate() {
   page = Object.hasOwn(pages,name)?name:'tasks'
   const params = new URLSearchParams(hash.slice(name.length+1))
   state = Object.fromEntries(params)
+  if(page==='board' && state.title) {
+    state.model=data.board.find(r=>r.title.startsWith(state.title.split(' · ')[0].replace('GPT-OSS-','GPT-OSS ')))?.title
+    delete state.title
+  }
   if (page==='papers') {
     if (data.papers.some(r=>r.category===state.tab)) state.category=state.tab
     if (state.category || state.year || state.item || state.tab==='全部论文') state.tab='学术进展'
@@ -375,6 +487,10 @@ function renderStats() {
     '<a href="#'+key+'"><strong>'+data[key].length+'</strong>'+tr(label)+'</a>').join('')
 }
 function bind() {
+  for (const model of data.board) for (const g of model.groups) {
+    const translated=JSON.stringify(g,(_,v)=>typeof v==='string'?toEnglish(v):v)
+    searchIndex.set(g,normalize([model.title,model.modelTitle,JSON.stringify(g),translated,...available(g).flatMap(k=>metrics[k].slice(0,2))].join(' ')))
+  }
   for (const row of [...data.models,...data.operators,...data.tasks]) {
     if (!row.cuda) continue
     if (!repoStates.has(row.repo)) repoStates.set(row.repo,new Set())
@@ -390,7 +506,7 @@ function bind() {
   for (const button of languageButtons) button.onclick=()=>{
     const lang = button.dataset.directoryLang
     if (english === (lang==='en')) return
-    const expanded = Array.from(document.querySelectorAll('#content details'),el=>el.open)
+    const expanded = Array.from(document.querySelectorAll('#content .aa-list>details'),el=>el.open)
     clearTimeout(timer)
     if ($('#q').value !== (state.q||'')) {
       state.q=$('#q').value
@@ -401,7 +517,7 @@ function bind() {
     try {localStorage.setItem(languageKey,lang)} catch {}
     renderStats()
     render()
-    document.querySelectorAll('#content details').forEach((el,i)=>{el.open=Boolean(expanded[i])})
+    document.querySelectorAll('#content .aa-list>details').forEach((el,i)=>{el.open=Boolean(expanded[i])})
   }
   window.addEventListener('hashchange',navigate)
   $('#q').oninput = () => {
@@ -424,7 +540,7 @@ function bind() {
       if(state.platform && !(state.platform==='code'&&!tab))filters.platform=state.platform
       location.hash=route(tab?'operators':'models',filters)
     }
-    else if (page==='papers') {
+    else if (page==='papers'||page==='board') {
       clearTimeout(timer)
       state={}
       update({tab})
@@ -477,9 +593,12 @@ function bind() {
         try {await navigator.clipboard.writeText(location.href);button.textContent=l('已复制','Copied')}
         catch {button.textContent=location.href}
         break
-      case 'rules': openPanel('排名规则',l(
-        '<p>数据来自 MLPerf Inference Closed Datacenter 的 Offline 场景。组内固定提交方、工作负载、精度档、节点数和 GPU 数，按系统总吞吐从高到低排列。系统配置存在差异，请查阅各组说明及原始记录。贡献榜统计最近 100 个已合并 PR。</p>',
-        '<p>MLPerf Inference Closed Datacenter results use the Offline scenario. Each group matches submitter, workload, accuracy tier, node count and GPU count. Systems are ranked by total throughput. Check configuration differences in the notes and sources. Contributor rankings cover the last 100 merged pull requests.</p>'));break
+      case 'rules': boardRules(); break
+      case 'period': update({period:value}); break
+      case 'points': openPanel(l('积分规则','Points guide'),
+        '<p>'+l('难度 0–2 分、影响 0–2 分、验证 0–1 分。合计 0、1、2、3、4 分及以上，依次对应 20、50、100、200、500 AP。','Difficulty (0–2), impact (0–2) and verification (0–1) sum to 0, 1, 2, 3 or 4+ for 20, 50, 100, 200 or 500 AP respectively.')+'</p><p>'+
+        l('难度从核对步骤到多组件联调；影响从单一环境到跨框架复用；额外对照、跨版本或多机验证可加 1 分。','Difficulty ranges from verifying steps to integrating components. Impact ranges from one setup to reuse across frameworks. Extra controls or cross-version or multi-node validation can earn one verification point.')+'</p><p>'+
+        l('维护者按验收要求定分，同一任务只计一次。认领和转载不计分。AP 是社区积分，不兑换现金。','Maintainers score accepted work once per task. Claims and reposts earn no points. AP has no cash value.')+'</p>'+links(link(root+'/blob/main/README.md','收录标准')));break
     }
   })
   navigate()
@@ -489,7 +608,7 @@ async function start() {
   $('#content').textContent=l('加载中…','Loading…')
   try {
     const [tasks,catalog,content]=await Promise.all([
-      getJSON('tasks.json?v=3'), getJSON('catalog.json?v=5'), getJSON('assets/en.json?v=5').catch(()=>({}))
+      getJSON('tasks.json?v=3'), getJSON('catalog.json?v=6'), getJSON('assets/en.json?v=6').catch(()=>({}))
     ])
     translations=content
     data={tasks,archive:[],...catalog,news:industryNews}

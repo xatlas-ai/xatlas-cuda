@@ -2,7 +2,9 @@
 Landing and setup: https://xatlas-ai.github.io/atlas-commons/infra/cuda/
 Community: https://xatlas-ai.github.io/xatlas-cuda/
 Task index: ./tasks.json (array). Open ./#tasks?task=ID. Follow source for the upstream issue, documentation, or paper.
-Catalog: ./catalog.json (models, operators, projects, people, papers, board, archive). Archived IDs still work in get_task.
+Catalog: ./catalog.json (models, operators, projects, people, papers, board, awards, archive). Archived IDs still work in get_task.
+search_experiences returns published methods (method) or source-reported measurements (reported). Check author, url and verification limits.
+list_baselines returns model entries with groups[].rows. Compare only within a controlled group with quality evidence and a measured baseline. Standalone measurements are references. See ./#board?evidence=paired.
 Criteria: https://github.com/xatlas-ai/xatlas-cuda/blob/main/README.md
 CUDA gaps: ./#tasks?cuda=missing and ./#projects?cuda=missing
 Local MCP (Node.js 22+): npx -y --package=https://xatlas-ai.github.io/xatlas-cuda/cuda-atlas-mcp.tgz cuda-atlas-mcp

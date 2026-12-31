@@ -5,7 +5,7 @@
 这里收集 NVIDIA GPU 上值得复现的工程问题、算子实现和研究工作。先选定卡型与负载，核对原始来源，再用可复现的实验说明哪些结论成立。
 
 - [tasks.json](tasks.json) 仅列开放任务。4–6 保留自 Infra；1000、2000、3000、4000 段依次用于上游 Issue、工程实践、论文复现和适配验证。归档记录保存在 catalog 的 `archive`，保留原编号和[任务链接](https://xatlas-ai.github.io/xatlas-cuda/#tasks?task=1014)，不可复用。
-- [catalog.json](catalog.json) 收录模型、算子、仓库、工程经验、论文与推理基线。模型卡和实现链接供核查，不代表已在所有 GPU 上实测。排行榜采用 [MLPerf Inference](https://github.com/mlcommons/inference_results_v6.1) 公开结果，按工作负载、精度档、卡数和提交方分组，单位为系统总吞吐。
+- [catalog.json](catalog.json) 收录模型、算子、仓库、工程经验、论文与推理基线。模型卡和实现链接供核查，不代表已在所有 GPU 上实测。
 - 更新任务或资料时，请在 [assets/en.json](assets/en.json) 同步维护中文原文到英文的映射，同一句话只需翻译一次。检索同时匹配两种语言，切换显示语言不改变原始链接和筛选值。界面用语见 [assets/locale.js](assets/locale.js)。
 - [mcp/](mcp/) 提供本地 stdio 服务。查询与草稿不需要 GitHub 账号；提交 Issue 或 PR 时使用自己的 GitHub 账号。
 - [Atlas Commons](https://github.com/xatlas-ai/atlas-commons/tree/main/hub/cuda) 管理首页和 Infra 入口。当前仓库使用 GitHub Pages 发布 main 根目录，管理社区内页、所有公开任务及资料。页面样式与图标沿用 [Ascend Atlas 的 MIT 授权](LICENSE-Ascend-Atlas.txt)。
@@ -28,6 +28,16 @@
 - **任务**：链接上游 Issue、源码、支持矩阵或原文，说明复现条件、对照与判定方法。核查意见写入 `review` 和 `reviewed`；上游关闭后，有独立验证价值的改写为回归或跨卡验证，其他移入归档。用 `taskIds` 双向关联资料与任务。
 
 例如，[EETQ #4007](https://xatlas-ai.github.io/xatlas-cuda/#tasks?task=4007) 只验证 `quant_weights` 的 CPU 往返，同包 CUDA GEMM 另列。验收需给出参考权重、量化误差和传输轨迹。
+
+## 社区经验与排行榜
+
+[社区经验](https://xatlas-ai.github.io/xatlas-cuda/#people) 按来源分为公开方法（`method`）和[作者实测](https://xatlas-ai.github.io/xatlas-cuda/#people?status=reported)（`reported`）。记录原作者、原文、适用环境、操作与验证边界。作者报告的数字未经本站独立复测。
+
+[模型推理基线](https://xatlas-ai.github.io/xatlas-cuda/#board) 按模型查看 `board[].groups[].rows`。每组固定权重、版本、精度、卡型与卡数、拓扑、请求负载、缓存和统计口径。[有对照的组](https://xatlas-ai.github.io/xatlas-cuda/#board?evidence=paired) 还需标明改变的变量、正确性证据和唯一基线。同一指标至少有两条实测才排名。吞吐越高越好，时延与峰值显存越低越好，改善幅度以基线为分母。同值并列，缺测不排名。交互推理看 TTFT，高并发要求并发或上限至少为 8，长上下文要求输入或平均输入至少为 32,768 tokens。
+
+[MLPerf Inference](https://github.com/mlcommons/inference_results_v6.1) 的独立系统提交、[Qwen 官方测速](https://qwen.readthedocs.io/en/latest/getting_started/speed_benchmark.html) 等保留原始单位，仅供参考。输入与输出合计速率、单请求速率和仅解码速率均不能替代服务输出吞吐。
+
+贡献榜按维护者验收的公开结果计分。每条 `awards` 记录含任务编号 `taskId`、GitHub 账号 `login`、验收日期 `date`（YYYY-MM-DD）、公开凭证 `url`、难度 `difficulty`（0–2）、影响 `impact`（0–2）和验证 `validation`（0–1）。合计 0、1、2、3、4 分及以上分别记 20、50、100、200、500 AP。每个任务只记一次，认领和转载不计分。
 
 ## 参与
 
