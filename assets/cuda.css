@@ -23,3 +23,73 @@
   [data-page="papers"] #directory #filters {flex:0 0 102px}
   [data-page="papers"] #directory .search {flex:1 1 150px}
 }
+
+/* Same language controls and responsive navigation as Ascend Atlas. */
+#directory .actions{gap:12px}
+.directoryLang{display:inline-flex;flex:none;padding:3px;border:1px solid var(--line);border-radius:99px;background:#fafafa}
+.directoryLang button{padding:4px 10px;font-size:12px;line-height:1.6;border-radius:99px;color:#626873;font-weight:550;white-space:nowrap}
+.directoryLang [aria-pressed=true]{background:#ffebe1;color:#b6350f}
+#directory .head{flex-wrap:wrap;height:auto;min-height:70px;row-gap:0}
+#directory nav{height:70px}
+:lang(en) #directory #stats{flex-wrap:wrap;row-gap:10px}
+:lang(en) #directory #tabs,:lang(en) #directory .categories{flex-wrap:wrap}
+:lang(en) #directory .jobfoot{flex-wrap:wrap}
+:lang(en) #directory .jobfoot button{margin-left:auto}
+:lang(en) #directory .catalog-info{white-space:normal}
+:lang(en) #directory #filters select{width:100%;min-width:0;max-width:none;text-overflow:ellipsis}
+:lang(en) #directory #filters{flex:1 1 auto;min-width:0}
+:lang(en) #directory #filters .select{flex:1 1 130px}
+@media(max-width:1280px){
+ #directory .head{gap:0}
+ #directory .brand{height:58px}
+ #directory nav{order:3;width:100%;height:44px;justify-content:space-between;overflow-x:auto;gap:14px}
+}
+@media(max-width:760px){
+ #directory .actions{gap:6px}
+ .directoryLang button{padding:4px 7px}
+ :lang(en) #directory #stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+ :lang(en) #directory #stats a{margin:0;padding:0}
+ :lang(en) #directory #filters .select{flex:1 1 42%}
+ :lang(en) #directory #summary{height:auto;flex-wrap:wrap;gap:8px;padding-block:14px}
+ :lang(en) #directory #tabs button{height:38px;font-size:13px}
+}
+@media(max-width:480px){
+ #directory nav{gap:6px;font-size:clamp(11px,3vw,13px)}
+ #directory #publish{min-height:34px;padding:0 9px;font-size:12px}
+ #directory #publish i{display:none}
+ #directory .brand{font-size:16px;gap:4px}
+ #directory .brand img{width:24px;height:24px}
+}
+@media(max-width:374px){
+ #directory .brand{font-size:15px;letter-spacing:-.6px}
+ #directory .brand img{display:none}
+ .directoryLang button{padding-inline:5px}
+ #directory #publish{padding:0 6px}
+}
+
+.eyebrow [data-en]{color:inherit}
+:lang(en) #directory h1{line-height:1.12;text-wrap:balance}
+:lang(en) #directory .aa-card summary strong{min-width:0}
+:lang(en) #directory .primary{white-space:nowrap}
+@media (min-width:1281px) and (max-width:1460px){
+ :lang(en) #directory .head{column-gap:18px}
+ :lang(en) #directory nav{gap:14px}
+}
+@media (max-width:760px){
+ :lang(en) #directory .eyebrow{letter-spacing:.45px}
+ :lang(en) #directory .intro h1{font-size:clamp(26px,5.8vw,34px);max-width:65%}
+ :lang(en) #directory .chip{top:16%}
+ :lang(en) #directory nav{gap:8px;font-size:12px}
+ :lang(en) #directory #stats a+a:before{display:none}
+}
+@media (max-width:570px){
+ :lang(en) #directory nav{height:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+ :lang(en) #directory nav a{height:38px;white-space:normal;line-height:1.15;text-align:center;justify-content:center}
+ :lang(en) #directory .head{align-content:center}
+ :lang(en) #directory .eyebrow{font-size:10px;white-space:nowrap;letter-spacing:0;gap:5px}
+}
+@media (max-width:395px){
+ :lang(en) #directory #publish{padding:0 6px}
+ :lang(en) #directory .eyebrow{font-size:9px}
+ :lang(en) #directory .search kbd{display:none}
+}

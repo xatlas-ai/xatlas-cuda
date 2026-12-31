@@ -6,6 +6,7 @@
 
 - [tasks.json](tasks.json) 是任务索引。每条任务都有固定的正整数 ID、来源、待验证问题与站内直达链接。4–6 保留自 Infra；1000、2000、3000 段依次用于上游 Issue、工程实践和论文复现。不要复用已有编号。
 - [catalog.json](catalog.json) 收录模型、算子、仓库、工程经验、论文与推理基线。模型卡和实现链接供核查，不代表已在所有 GPU 上实测。排行榜采用 [MLPerf Inference](https://github.com/mlcommons/inference_results_v6.1) 公开结果，按工作负载、精度档、卡数和提交方分组，单位为系统总吞吐。
+- 更新任务或资料时，请在 [assets/en.json](assets/en.json) 同步维护中文原文到英文的映射，同一句话只需翻译一次。检索同时匹配两种语言，切换显示语言不改变原始链接和筛选值。界面用语见 [assets/locale.js](assets/locale.js)。
 - [mcp/](mcp/) 提供本地 stdio 服务。查询与草稿不需要 GitHub 账号；提交 Issue 或 PR 时使用自己的 GitHub 账号。
 - [Atlas Commons](https://github.com/xatlas-ai/atlas-commons/tree/main/hub/cuda) 管理首页和 Infra 入口。当前仓库使用 GitHub Pages 发布 main 根目录，管理社区内页、所有公开任务及资料。页面样式与图标沿用 [Ascend Atlas 的 MIT 授权](LICENSE-Ascend-Atlas.txt)。
 
