@@ -1,1 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path fill="#ff5526" d="M20 1 39 11 20 21 1 11Z"/><path fill="#ef4013" d="m1 20 6-3.3 13 6.8 13-6.8 6 3.3-19 10Z"/><path fill="#bd3111" d="m1 29 6-3.3 13 6.8 13-6.8 6 3.3-19 10Z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 32 32" fill="#df6a0a">
+  <title>Infra Atlas</title>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      svg { fill: #ffbf69 }
+      .star { fill: #f7fbff }
+    }
+  </style>
+  <path class="star" fill="#102343" fill-rule="evenodd"
+        d="M16 0 C20.5 9.5 22.5 11.5 32 16 C22.5 20.5 20.5 22.5 16 32 C11.5 22.5 9.5 20.5 0 16 C9.5 11.5 11.5 9.5 16 0Z
+           M12 12 H13 V10 H15 V12 H17 V10 H19 V12 H20 V13 H22 V15 H20 V17 H22 V19 H20 V20 H19 V22 H17 V20 H15 V22 H13 V20 H12 V19 H10 V17 H12 V15 H10 V13 H12Z"/>
+  <rect x="14" y="14" width="4" height="4" rx=".6"/>
+  <path d="M4 4 H7.75 V5.75 L10 8 8 10 5.75 7.75 H4Z
+           M28 4 V7.75 H26.25 L24 10 22 8 24.25 5.75 V4Z
+           M28 28 H24.25 V26.25 L22 24 24 22 26.25 24.25 H28Z
+           M4 28 V24.25 H5.75 L8 22 10 24 7.75 26.25 V28Z"/>
+</svg>

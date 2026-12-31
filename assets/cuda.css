@@ -61,6 +61,7 @@
 .infraLinks a:hover{text-decoration:underline;text-underline-offset:4px}
 .infraLinks a:last-child{margin-left:auto}
 #directory .actions{gap:12px}
+#directory .brand img{color-scheme:light}
 .directoryLang{display:inline-flex;flex:none;padding:3px;border:1px solid var(--line);border-radius:99px;background:#fafafa}
 .directoryLang button{padding:4px 10px;font-size:12px;line-height:1.6;border-radius:99px;color:#626873;font-weight:550;white-space:nowrap}
 .directoryLang [aria-pressed=true]{background:#ffebe1;color:#b6350f}
@@ -97,7 +98,7 @@
 }
 @media(max-width:374px){
  #directory .brand{font-size:15px;letter-spacing:-.6px}
- #directory .brand img{display:none}
+ #directory .brand img{display:block;width:19px;height:19px}
  .directoryLang button{padding-inline:5px}
  #directory #publish{padding:0 6px}
 }
