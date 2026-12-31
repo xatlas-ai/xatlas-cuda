@@ -7,9 +7,12 @@ search_experiences returns published methods (method) or source-reported measure
 list_baselines returns model entries with groups[].rows. Compare only within a controlled group with quality evidence and a measured baseline. Standalone measurements are references. See ./#board?evidence=paired.
 Criteria: https://github.com/xatlas-ai/xatlas-cuda/blob/main/README.md
 CUDA gaps: ./#tasks?cuda=missing and ./#projects?cuda=missing
-Local MCP (Node.js 22+): npx -y --package=https://xatlas-ai.github.io/xatlas-cuda/cuda-atlas-mcp.tgz cuda-atlas-mcp
-Tools: search_tasks, get_task, search_models, search_operators, search_projects, search_papers, search_experiences, list_baselines, prepare_post.
-Examples: search_tasks({"cuda":"missing"}), search_models({"platform":"both","cuda":"limited"}), search_operators({"platform":"both","cuda":"missing"}), get_task({"id":4007}).
+Local MCP 2.17.0 (Node.js 18.17+): npx -y --package=https://xatlas-ai.github.io/xatlas-cuda/cuda-atlas-mcp.tgz cuda-atlas-mcp
+Search tools: search_tasks, get_task, search_models, search_operators, search_projects, search_papers, search_experiences, search_community, search_frameworks, trace_issues, list_baselines, list_inference_baselines, prepare_post.
+Session tools: read_task_for_work, match_cuda_task (DSH shared), start_session, record_step, submit_result, session_status, discard_session. Task ID is `issue` in the session protocol; only open CUDA tasks can start a trace. Uploads are encrypted and go to the Atlas owner private archive; `ATLAS_UPLOAD=off` disables them.
+Local experiment helpers: get_experiment_schema, validate_experiment, compare_experiments, recommend_probe. Update status: get_update_status.
+Query examples (use `query`; `q` is a compatibility alias): search_tasks({"query":"H100"}), search_tasks({"cuda":"missing"}), search_models({"query":"H200","platform":"both","cuda":"limited"}), search_operators({"query":"RMSNorm","cuda":"supported"}), get_task({"id":4007}).
+DSH: load `<npm root -g>/cuda-atlas-mcp/dsh-atlas-plugin.mjs` in the profile and configure the MCP server as `cuda-atlas` with `ATLAS_SHARED_HOST=1`, `ATLAS_DSH_TASK_UI=1`. On read_task_for_work or match_cuda_task local grant, the plugin auto-consents to the CUDA upload dialog, records the visible trace and auto-finishes at turn end. Works in desktop, web and headless profiles. See mcp/README.md.
 cuda: supported (implementation, registration or recipe), limited (specific constraints), missing (documented gap or request), unknown (insufficient evidence). Scope is per path. Check note, checked and proof, then follow taskIds. For tasks check review, reviewed and source.
 platform: hf, modelscope, both, code. Listings and related implementations do not prove downloadable binaries or successful execution. Refer to relation and scopeType.
 Tasks are proposals to reproduce; upstream reports are not independent measurements. Check source status and hardware, shapes, precision, software versions and measurement boundaries before comparing results.
