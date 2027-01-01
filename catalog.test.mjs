@@ -43,6 +43,22 @@ test('Evidence for each path and a matching task for each documented gap', () =>
   }
 })
 
+test('Model filters use unique Hugging Face checkpoints and distinct ModelScope links', () => {
+  const hf = new Set(), ms = new Set()
+  for (const m of catalog.models) {
+    assert.ok(m.category && m.subtask && m.tags.length,m.title)
+    const id = new URL(m.hf).pathname.toLowerCase()
+    assert.match(id,/^\/[^/]+\/[^/]+$/)
+    assert.ok(!hf.has(id),m.hf)
+    hf.add(id)
+    if (!m.modelscope) continue
+    const path = new URL(m.modelscope).pathname.toLowerCase()
+    assert.match(path,/^\/models\/[^/]+\/[^/]+$/)
+    assert.ok(!ms.has(path),m.modelscope)
+    ms.add(path)
+  }
+})
+
 test('Experience cards distinguish sources and link to unique evidence', () => {
   const urls = new Set()
   for (const p of catalog.people) {

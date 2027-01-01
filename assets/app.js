@@ -32,6 +32,7 @@ const action = (name,title,value='') => '<button class="accent" data-action="'+n
 const route = (page,params={}) => '#'+page+(Object.keys(params).length?'?'+new URLSearchParams(params):'')
 const jump = (page,title,params) => '<a class="accent" href="'+e(route(page,params))+'">'+e(tr(title))+' →</a>'
 const unique = values => [...new Set(values.filter(Boolean))]
+const publisher = model => model.hf?.split('/')[3]
 const normalize = s => s.normalize('NFKC').toLowerCase().replace(/[\s._-]+/g,'')
 const drawer = $('#drawer')
 const pageSize = 12
@@ -204,7 +205,7 @@ function catalogRow(r) {
     (r.symbol?'<p><code>'+e(r.title)+' → '+e(r.symbol)+'</code></p>':'')+
     (r.relation?'<p>'+e(tr(r.relation))+'</p>':'')+(r.scopeType?'<small>'+e(tr(r.scopeType))+'</small>':'')+'</section>' : ''
   return '<details class="aa-card catalog-row"'+(state.item===r.title?' open':'')+'><summary><i class="type-mark">'+icon(page)+'</i><div class="catalog-name"><strong>'+e(tr(r.title))+'</strong>'+
-    pills(r.category,r.tags.slice(0,2))+'</div><div class="catalog-info">'+e(source)+'</div>'+badge(scope,project)+'<i class="chevron">'+icon('down')+'</i></summary>'+
+    pills(r.category,r.subtask,r.tags.slice(0,r.subtask?1:2))+'</div><div class="catalog-info">'+e(source)+'</div>'+badge(scope,project)+'<i class="chevron">'+icon('down')+'</i></summary>'+
     '<div class="catalog-body">'+evidence+links(...Array.from(resources,([url,label])=>link(url,label)))+
     '<section><h4>'+l('验证方向','What to test')+'</h4><p>'+e(tr(r.summary))+'</p><div class="aa-label">'+pills(r.tags)+'</div>'+
     links(...actions)+'</section></div></details>'
@@ -320,6 +321,17 @@ function boardRules(){
   ].map(s=>'<p>'+s+'</p>').join(''))
 }
 
+function modelFilters(rows) {
+  // Narrow the next choices without hiding the active selection on shared links.
+  const byCategory=rows.filter(r=>!state.category||r.category===state.category)
+  const byTask=byCategory.filter(r=>!state.subtask||r.subtask===state.subtask)
+  const byPublisher=byTask.filter(r=>!state.publisher||publisher(r)===state.publisher)
+  const options=(key,values)=>unique([...values,state[key]]).sort((a,b)=>tr(a).localeCompare(tr(b),english?'en':'zh-CN',{numeric:true}))
+  return select('category','全部分类',unique(rows.map(r=>r.category)))+
+    select('subtask',l('细分任务','Use case'),options('subtask',byCategory.map(r=>r.subtask)))+
+    select('publisher',l('HF 发布方','HF publisher'),options('publisher',byTask.map(publisher)))+
+    select('tag','技术标签',options('tag',byPublisher.flatMap(r=>r.tags)))
+}
 function select(key,label,values,names={}) {
   const list = unique(values)
   if (!list.length) return ''
@@ -374,6 +386,7 @@ function render() {
     board?select('model','全部模型',rows.map(r=>r.title))+select('chip','全部卡型',rows.flatMap(r=>r.groups.map(g=>g.chip)))+
       select('scene','全部场景',['interactive','busy','long'],{interactive:'交互推理',busy:'高并发服务',long:'长上下文'})+
       select('evidence','全部证据',['paired','reference'],{paired:'有对照',reference:'仅供参考'}):
+    page==='models'?modelFilters(rows)+platformFilter:
     select('category','全部分类',rows.map(r=>r.category))+select('tag','技术标签',rows.flatMap(r=>r.tags))+platformFilter
   if (leaders) {
     loadLeaders()
@@ -392,6 +405,8 @@ function render() {
       else if (tabs[active] !== (tasks?r.field:r.category)) return false
     }
     if (state.item && state.item!==r.title) return false
+    if (page==='models' && state.publisher && state.publisher!==publisher(r)) return false
+    if (page==='models' && state.subtask && state.subtask!==r.subtask) return false
     if (state.platform==='both' && !(r.hf && r.modelscope)) return false
     if (state.platform==='code' && (r.hf || r.modelscope)) return false
     if (['hf','modelscope'].includes(state.platform) && !r[state.platform]) return false
@@ -414,12 +429,17 @@ function render() {
   const offset = (number-1)*pageSize
   const renderRow = news?releaseRow:tasks?recordTask:page==='board'?score:['papers','people'].includes(page)?reference:catalogRow
   const help = tasks?action('criteria','收录标准')+link(root+'/issues','社区讨论'):scoped?action('criteria','标签说明'):page==='board'?action('rules','排名规则'):''
-  const noun = tasks?'task':board?'model':'record'
-  const countLabel = l(tasks?' 项任务':board?' 个模型':' 条记录',' '+noun+(hits.length===1?'':'s'))+
+  const modelCount = board || page==='models'
+  const noun = tasks?'task':modelCount?'model':'record'
+  const countLabel = l(tasks?' 项任务':modelCount?' 个模型':' 条记录',' '+noun+(hits.length===1?'':'s'))+
     (board?' · '+groupCount(hits.reduce((n,r)=>n+r.groups.length,0)):'')
   $('#summary').innerHTML='<div>'+hits.length+countLabel+
     (Object.keys(state).some(k=>state[k]&&k!=='page'&&k!=='task'&&!(updates&&k==='tab'))?action('reset','清除筛选'):'')+'</div>'+links(help)
-  const pagination = count>1?'<div class="pager">'+(number>1?action('page','上一页',number-1):'')+'<span>'+number+' / '+count+'</span>'+
+  const pagePicker=page==='models' && count>2 ?
+    '<select id="modelPage" aria-label="'+l('跳到第几页','Jump to page')+'">'+Array.from({length:count},(_,i)=>
+      '<option value="'+(i+1)+'"'+(number===i+1?' selected':'')+'>'+(i+1)+' / '+count+'</option>').join('')+'</select>':
+    '<span>'+number+' / '+count+'</span>'
+  const pagination = count>1?'<div class="pager">'+(number>1?action('page','上一页',number-1):'')+pagePicker+
     (number<count?action('page','下一页',number+1):'')+'</div>':''
   $('#content').innerHTML = hits.length?'<div class="aa-list'+(tasks?' aa-grid':'')+'">'+hits.slice(offset,offset+pageSize).map(renderRow).join('')+'</div>'+pagination:
     '<div class="empty">'+l('暂无匹配记录。','No matching records. ')+action('reset','清除筛选')+'</div>'
@@ -525,7 +545,22 @@ function bind() {
     const q = $('#q').value
     timer = setTimeout(()=>update({q}),130)
   }
-  $('#filters').onchange = ev=>update({[ev.target.dataset.filter]:ev.target.value})
+  $('#filters').onchange = ev=>{
+    const key=ev.target.dataset.filter
+    const changes={[key]:ev.target.value}
+    if(page==='models') {
+      const order=['category','subtask','publisher','tag']
+      if(order.includes(key))for(const child of order.slice(order.indexOf(key)+1))changes[child]=''
+      changes.item=''
+    }
+    update(changes)
+  }
+  $('#content').addEventListener('change',ev=>{
+    if (ev.target.id==='modelPage') {
+      update({page:ev.target.value})
+      $('.catalog').scrollIntoView()
+    }
+  })
   $('#adaptFilter').onclick=ev=>{
     const b=ev.target.closest('[data-cuda]')
     if (b) update({cuda:b.dataset.cuda,item:''})
@@ -608,7 +643,7 @@ async function start() {
   $('#content').textContent=l('加载中…','Loading…')
   try {
     const [tasks,catalog,content]=await Promise.all([
-      getJSON('tasks.json?v=3'), getJSON('catalog.json?v=6'), getJSON('assets/en.json?v=6').catch(()=>({}))
+      getJSON('tasks.json?v=3'), getJSON('catalog.json?v=7'), getJSON('assets/en.json?v=7').catch(()=>({}))
     ])
     translations=content
     data={tasks,archive:[],...catalog,news:industryNews}

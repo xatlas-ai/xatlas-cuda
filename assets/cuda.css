@@ -1,4 +1,16 @@
 /* CUDA-specific additions to the Ascend Atlas directory layout. */
+[data-page=models] #directory .tools #filters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));flex:0 1 70%;min-width:0}
+[data-page=models] #directory .tools #filters select{width:100%;min-width:0}
+#modelPage{background:white;color:inherit;border:1px solid var(--line);border-radius:7px;padding:6px 10px;font:inherit}
+@media(max-width:1050px){
+ [data-page=models] #directory .tools{flex-wrap:wrap}
+ [data-page=models] #directory .tools #filters{flex-basis:100%}
+}
+@media(max-width:760px){
+ [data-page=models] #directory .tools #filters{grid-template-columns:repeat(6,minmax(0,1fr))}
+ [data-page=models] #directory .tools #filters label{grid-column:span 2}
+ [data-page=models] #directory .tools #filters label:nth-child(-n+2){grid-column:span 3}
+}
 #directory .categories{flex-wrap:wrap}
 #directory #filters .select{max-width:220px;min-width:0}
 #directory #filters select{max-width:100%;text-overflow:ellipsis}

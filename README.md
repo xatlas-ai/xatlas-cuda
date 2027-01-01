@@ -12,6 +12,10 @@
 
 ## 收录标准
 
+[模型目录](https://xatlas-ai.github.io/xatlas-cuda/#models) 可按分类、细分任务、Hugging Face 发布方、技术标签和资料来源筛选。例如，可以查看 [NVIDIA 发布的模型](https://xatlas-ai.github.io/xatlas-cuda/#models?publisher=nvidia)、[文档与 OCR](https://xatlas-ai.github.io/xatlas-cuda/#models?subtask=文档与+OCR) 或[机器人控制](https://xatlas-ai.github.io/xatlas-cuda/#models?subtask=机器人控制)。模型卡的 `subtask` 标明主要用途，发布方取自 Hugging Face 路径中的账号名。
+
+同一权重在两个平台的链接合并为一条。不同尺寸、指令微调版、任务专用权重或量化变体各有独立的运行条件，按检查点分别收录。双平台链接表示两端有对应资料，文件是否一致需核对具体修订。没有可核实的魔搭页面时，仅保留 Hugging Face 链接。
+
 [CUDA 待适配任务](https://xatlas-ai.github.io/xatlas-cuda/#tasks?cuda=missing) · [模型缺口](https://xatlas-ai.github.io/xatlas-cuda/#models?cuda=missing) · [双平台算子](https://xatlas-ai.github.io/xatlas-cuda/#operators?platform=both) · [相关仓库](https://xatlas-ai.github.io/xatlas-cuda/#projects?cuda=missing)
 
 每条模型或算子记录要有上游项目、可核验的来源（`proof`）、核查日期（`checked`）、适用范围（`note`）与具体的验证方向。按模型版本、后端、卡型或算子重载区分证据，不能把局部结论推广到整个项目。仓库按关联条目和任务筛选，状态可重叠。
