@@ -37,6 +37,8 @@
 
 [社区经验](https://xatlas-ai.github.io/xatlas-cuda/#people) 按来源分为公开方法（`method`）和[作者实测](https://xatlas-ai.github.io/xatlas-cuda/#people?status=reported)（`reported`）。记录原作者、原文、适用环境、操作与验证边界。作者报告的数字未经本站独立复测。
 
+可按仓库、关联型号和技术标签筛选，例如 [NCCL 通信排障](https://xatlas-ai.github.io/xatlas-cuda/#people?tag=NCCL) 和 [FSDP 训练](https://xatlas-ai.github.io/xatlas-cuda/#people?tag=FSDP)。展开条目后可分享单条链接。原文明确给出型号时，用 `modelTitle` 关联模型目录中的同名记录，方便从模型页回查经验。
+
 [模型推理基线](https://xatlas-ai.github.io/xatlas-cuda/#board) 按模型查看 `board[].groups[].rows`。每组固定权重、版本、精度、卡型与卡数、拓扑、请求负载、缓存和统计口径。[有对照的组](https://xatlas-ai.github.io/xatlas-cuda/#board?evidence=paired) 还需标明改变的变量、正确性证据和唯一基线。同一指标至少有两条实测才排名。吞吐越高越好，时延与峰值显存越低越好，改善幅度以基线为分母。同值并列，缺测不排名。交互推理看 TTFT，高并发要求并发或上限至少为 8，长上下文要求输入或平均输入至少为 32,768 tokens。
 
 [MLPerf Inference](https://github.com/mlcommons/inference_results_v6.1) 的独立系统提交、[Qwen 官方测速](https://qwen.readthedocs.io/en/latest/getting_started/speed_benchmark.html) 等保留原始单位，仅供参考。输入与输出合计速率、单请求速率和仅解码速率均不能替代服务输出吞吐。

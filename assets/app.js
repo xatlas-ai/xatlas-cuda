@@ -184,6 +184,11 @@ function catalogRow(r) {
   if (project) resources.set(r.url+'/issues','上游 Issues')
   else resources.set('https://github.com/'+r.repo, r.repo)
   const actions = []
+  if (project || page==='models') {
+    const filter = project ? {repo:r.repo} : {model:r.title}
+    const n = data.people.filter(p=>project ? p.repo===r.repo : p.modelTitle===r.title).length
+    if (n) actions.push(jump('people',tr('社区经验')+' · '+n,filter))
+  }
   const scope = project ? state.cuda || ['missing','limited','unknown','supported'].find(key=>inScope(r,key)) : r.cuda
   if (project) {
     const filters = state.cuda ? {repo:r.repo,cuda:state.cuda} : {repo:r.repo}
@@ -215,11 +220,13 @@ function reference(r) {
   const task = data.tasks.find(t=>t.source===r.url)
   if (r.status) return '<details class="aa-card field-note"'+(state.item===r.title?' open':'')+'><summary><strong>'+
     e(tr(r.title))+'</strong><span>'+pills(r.category,r.status==='reported'?'作者实测':'公开方法')+'</span></summary>'+
-    '<div class="aa-label">'+pills(r.tags)+'</div><p>'+e(tr(r.summary))+'</p>'+
+    '<div class="aa-label">'+r.tags.map(tag=>'<a class="pill" href="'+e(route('people',{tag}))+'">'+e(tr(tag))+'</a>').join('')+'</div><p>'+e(tr(r.summary))+'</p>'+
     (r.steps?'<h4>'+l('操作步骤','Steps')+'</h4><p>'+e(tr(r.steps))+'</p>':'')+
     (r.verify?'<h4>'+l('验证与限制','Checks and limits')+'</h4><p>'+e(tr(r.verify))+'</p>':'')+
     '<small>'+e([r.author,r.date,r.summary.includes('本站未复测')?'':l('本站未复测','Not retested by CUDA Atlas')].filter(Boolean).join(' · '))+'</small>'+
     links(link(r.url,l('原始资料','Original source')),link('https://github.com/'+r.repo,r.repo),
+      r.modelTitle?jump('models',r.modelTitle,{item:r.modelTitle}):'',
+      jump('people',l('单条链接','Permalink'),{item:r.title}),
       task?jump('tasks',l('复现任务 #','Reproduction task #')+task.id,{task:task.id}):'')+'</details>'
   return '<details class="aa-card"><summary><strong>'+e(tr(r.title))+'</strong><span>'+pills(r.year,r.category)+'</span></summary>'+
     '<p>'+e(tr(r.summary))+'</p>'+links(link(r.url,r.year?'论文原文':'工程文档'),link('https://github.com/'+r.repo,r.repo),
@@ -332,6 +339,20 @@ function modelFilters(rows) {
     select('publisher',l('HF 发布方','HF publisher'),options('publisher',byTask.map(publisher)))+
     select('tag','技术标签',options('tag',byPublisher.flatMap(r=>r.tags)))
 }
+function insightFilters(rows) {
+  const sorted = values=>unique(values).sort((a,b)=>tr(a).localeCompare(tr(b),english?'en':'zh'))
+  const scoped = rows.filter(r=>!state.tab||r.category===state.tab)
+  const fields = {status:r=>r.status,repo:r=>r.repo,model:r=>r.modelTitle,tag:r=>r.tags}
+  // Let users narrow results in any order without clearing their other selections.
+  const options = key=>sorted([state[key],...scoped.filter(r=>Object.keys(fields).every(k=>
+    k===key || !state[k] || [fields[k](r)].flat().includes(state[k])
+  )).flatMap(fields[key])])
+  const statuses = options('status')
+  return select('status','全部证据',['reported','method'].filter(s=>statuses.includes(s)),{reported:'作者实测',method:'公开方法'})+
+    select('repo','全部仓库',options('repo'))+
+    select('model',l('关联型号','Linked model'),options('model'))+
+    select('tag','技术标签',options('tag'))
+}
 function select(key,label,values,names={}) {
   const list = unique(values)
   if (!list.length) return ''
@@ -381,8 +402,7 @@ function render() {
       (archived?'':select('cuda','全部 CUDA 状态',['missing','limited','unknown'],{...support,missing:'CUDA 待适配'})) :
     news?select('source','全部来源',rows.map(r=>r.source)) :
     updates?select('category','全部方向',rows.map(r=>r.category))+select('year','全部年份',rows.map(r=>r.year)) :
-    page==='people'?select('status','全部证据',['reported','method'],{reported:'作者实测',method:'公开方法'})+
-      select('repo','全部仓库',rows.map(r=>r.repo)):
+    page==='people'?insightFilters(rows):
     board?select('model','全部模型',rows.map(r=>r.title))+select('chip','全部卡型',rows.flatMap(r=>r.groups.map(g=>g.chip)))+
       select('scene','全部场景',['interactive','busy','long'],{interactive:'交互推理',busy:'高并发服务',long:'长上下文'})+
       select('evidence','全部证据',['paired','reference'],{paired:'有对照',reference:'仅供参考'}):
@@ -405,6 +425,7 @@ function render() {
       else if (tabs[active] !== (tasks?r.field:r.category)) return false
     }
     if (state.item && state.item!==r.title) return false
+    if (page==='people' && state.model && state.model!==r.modelTitle) return false
     if (page==='models' && state.publisher && state.publisher!==publisher(r)) return false
     if (page==='models' && state.subtask && state.subtask!==r.subtask) return false
     if (state.platform==='both' && !(r.hf && r.modelscope)) return false
@@ -435,7 +456,7 @@ function render() {
     (board?' · '+groupCount(hits.reduce((n,r)=>n+r.groups.length,0)):'')
   $('#summary').innerHTML='<div>'+hits.length+countLabel+
     (Object.keys(state).some(k=>state[k]&&k!=='page'&&k!=='task'&&!(updates&&k==='tab'))?action('reset','清除筛选'):'')+'</div>'+links(help)
-  const pagePicker=page==='models' && count>2 ?
+  const pagePicker=(page==='models'||page==='people') && count>2 ?
     '<select id="modelPage" aria-label="'+l('跳到第几页','Jump to page')+'">'+Array.from({length:count},(_,i)=>
       '<option value="'+(i+1)+'"'+(number===i+1?' selected':'')+'>'+(i+1)+' / '+count+'</option>').join('')+'</select>':
     '<span>'+number+' / '+count+'</span>'
@@ -543,11 +564,12 @@ function bind() {
   $('#q').oninput = () => {
     clearTimeout(timer)
     const q = $('#q').value
-    timer = setTimeout(()=>update({q}),130)
+    timer = setTimeout(()=>update(page==='people'?{q,item:''}:{q}),130)
   }
   $('#filters').onchange = ev=>{
     const key=ev.target.dataset.filter
     const changes={[key]:ev.target.value}
+    if(page==='people') changes.item=''
     if(page==='models') {
       const order=['category','subtask','publisher','tag']
       if(order.includes(key))for(const child of order.slice(order.indexOf(key)+1))changes[child]=''
@@ -581,6 +603,7 @@ function bind() {
       update({tab})
     }
     else if (page==='tasks') update({tab,cuda:'',repo:'',discipline:''})
+    else if (page==='people') update({tab,item:'',repo:'',model:'',tag:''})
     else update({tab})
   }
   $('#top').onclick=()=>window.scrollTo(0,0)
@@ -643,7 +666,7 @@ async function start() {
   $('#content').textContent=l('加载中…','Loading…')
   try {
     const [tasks,catalog,content]=await Promise.all([
-      getJSON('tasks.json?v=3'), getJSON('catalog.json?v=7'), getJSON('assets/en.json?v=7').catch(()=>({}))
+      getJSON('tasks.json?v=3'), getJSON('catalog.json?v=8'), getJSON('assets/en.json?v=8').catch(()=>({}))
     ])
     translations=content
     data={tasks,archive:[],...catalog,news:industryNews}

@@ -18564,9 +18564,433 @@
         "A100"
       ],
       "summary": "上游提供 cosmos-transfer1 的推理代码。固定源视频，比较深度与边缘控制输入的结构保留和生成开销。"
+    },
+    {
+      "title": "TensorRT RTX",
+      "repo": "NVIDIA/TensorRT-RTX",
+      "url": "https://github.com/NVIDIA/TensorRT-RTX",
+      "category": "推理系统",
+      "summary": "将导出的 PyTorch 模块编译为 TensorRT RTX 引擎，核对 RTX 设备上的量化精度、显存和推理耗时。",
+      "tags": [
+        "RTX",
+        "TensorRT",
+        "FP8"
+      ]
     }
   ],
   "people": [
+    {
+      "title": "Qwen3 权重已在本机，启动仍慢时预编译 Python 字节码",
+      "category": "模型部署",
+      "repo": "vllm-project/vllm",
+      "url": "https://vllm.ai/blog/2026-09-22-python-bytecode-startup",
+      "date": "2026-09-22",
+      "author": "Nils Matteson",
+      "tags": [
+        "vLLM",
+        "Qwen3",
+        "H100",
+        "uv"
+      ],
+      "summary": "H100 SXM 80GB 服务器上，容器每次启动都可能重新编译依赖。",
+      "steps": "自建镜像在 uv 安装运行依赖前设 UV_COMPILE_BYTECODE=1。对照有无 .pyc，从启动计到首个正确响应。",
+      "verify": "每模型四对实验，8B、32B 启动时间中位节省分别为 17.6、17.8 秒。未计镜像拉取与权重下载。",
+      "status": "reported"
+    },
+    {
+      "category": "训练经验",
+      "author": "Hugging Face Accelerate",
+      "url": "https://huggingface.co/docs/accelerate/en/concept_guides/gradient_synchronization#nosync-requires-additional-gpu-memory-when-using-fsdp",
+      "repo": "huggingface/accelerate",
+      "tags": [
+        "FSDP",
+        "Mixtral",
+        "A100"
+      ],
+      "status": "reported",
+      "title": "Mixtral 梯度累积到第二步就溢出，检查 FSDP 的 no_sync",
+      "summary": "FSDP 暂停同步时会保留未分片的梯度，省通信可能增加显存需求。",
+      "steps": "在 Accelerate 的 GradientAccumulationPlugin 中设置 sync_each_batch=True，保持微批大小不变。",
+      "verify": "作者在八张 80 GB A100 上微调 Mixtral 8×7B。启用 no_sync 时累积 2 步溢出，逐批同步时累积 16 步占用 69G。复测还要比较同步开销。"
+    },
+    {
+      "category": "模型部署",
+      "repo": "huggingface/diffusers",
+      "url": "https://developer.nvidia.com/blog/how-to-run-nvidia-cosmos-3-on-local-ai-devices-using-hugging-face-diffusers/",
+      "tags": [
+        "Cosmos3",
+        "RTX 5070",
+        "BF16",
+        "SDPA"
+      ],
+      "status": "reported",
+      "author": "Atharva Joshi & Jibin Varghese",
+      "date": "2026-11-24",
+      "title": "12 GB RTX 5070 上先用低分辨率验证 Cosmos 3 视频生成",
+      "summary": "Cosmos3-Nano 的权重可借助主机内存分批送到 GPU，但 720p 试错耗时很长。",
+      "steps": "用 StreamingConfig 选择 cuda:0，固定 BF16、SDPA、189 帧和 24 fps。先跑 848×480，再对照 1280×720。",
+      "verify": "作者单次测得 480p 为 849.5 秒、6.68 GiB，720p 为 2624.9 秒、9.94 GiB。主机内存约 128 GB，计时不含加载和视频编码。"
+    },
+    {
+      "category": "通信经验",
+      "repo": "NVIDIA/nccl",
+      "url": "https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/ras.html#sample-output",
+      "tags": [
+        "NCCL",
+        "RAS",
+        "Hang"
+      ],
+      "status": "method",
+      "author": "NVIDIA",
+      "title": "ncclras 报 MISMATCH，先看多次采样是否仍在推进",
+      "summary": "NCCL 2.24 起可用 RAS 查看运行中的作业。查询时不同 rank 可能刚好处于相邻通信轮次。",
+      "steps": "在作业节点间隔运行 ncclras -v，按通信器哈希对齐两次输出，找出已发起集合操作计数落后的 rank。",
+      "verify": "如果计数持续增长，单次不一致不能判定死锁。若计数停滞，记录节点、进程与 GPU，再核对训练日志。"
+    },
+    {
+      "url": "https://developer.nvidia.com/blog/constant-time-launch-for-straight-line-cuda-graphs-and-other-performance-enhancements/",
+      "category": "开发调试",
+      "repo": "NVIDIA/cuda-samples",
+      "tags": [
+        "CUDA Graphs",
+        "RTX 3060",
+        "Ampere"
+      ],
+      "status": "reported",
+      "author": "Houston Hoffman and Fred Oh",
+      "date": "2024-09-11",
+      "title": "区分 CUDA 图首次提交和重复提交的 CPU 开销",
+      "summary": "首次启动需要上传图，混合计时会掩盖重复启动的变化。",
+      "steps": "构造单根串行内核图，增加节点数，分开测实例化、首次启动及重复提交的主机耗时。",
+      "verify": "RTX 3060 上，10 个及以上节点的重复提交从 CUDA 11.8 的约 2 μs 加每节点 200 ns 变为 12.6 的约 2.5 μs 加每节点 1 ns。其他拓扑需另测。"
+    },
+    {
+      "url": "https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#tuning-the-access-window-hit-ratio",
+      "category": "算子经验",
+      "repo": "NVIDIA/cuda-samples",
+      "tags": [
+        "L2",
+        "A100",
+        "hitRatio"
+      ],
+      "status": "reported",
+      "author": "NVIDIA",
+      "title": "热点数据超过 L2 保留区后重新设置命中比例",
+      "summary": "把全部热点访问都标为持久访问，可能导致缓存行互相驱逐。",
+      "steps": "对固定窗口改变热点大小，比较 hitRatio 为 1 和按保留区容量与窗口大小之比设置的结果，比例上限为 1。",
+      "verify": "NVIDIA 在 A100 的 1024 MB 测试区保留 30 MB L2，热点能放下时性能最多提高 50%，超出后曾下降约 10%。复核实际带宽。"
+    },
+    {
+      "category": "推理经验",
+      "repo": "huggingface/transformers",
+      "url": "https://huggingface.co/blog/whisper-speculative-decoding",
+      "tags": [
+        "Whisper",
+        "Distil-Whisper",
+        "ASR",
+        "SDPA"
+      ],
+      "status": "reported",
+      "author": "Sanchit Gandhi · Hugging Face",
+      "date": "2023-12-20",
+      "title": "Whisper 英文转写复用编码器，只加载草稿解码器",
+      "summary": "Whisper large-v2 与 Distil-Whisper large-v2 共享编码器，可省去重复加载。",
+      "steps": "主模型用 AutoModelForSpeechSeq2Seq，草稿用 AutoModelForCausalLM。CUDA 路径设 FP16 和 SDPA，对同一批 LibriSpeech 样本比较开关 assistant_model 的结果。",
+      "verify": "作者对 73 条英文样本计时，73 秒降至 33 秒，词错率均为 3.5%。原文未明确该组测试卡型。其他语言须另选兼容的草稿模型。",
+      "modelTitle": "Whisper Large v2"
+    },
+    {
+      "category": "训练经验",
+      "author": "Younes Belkada et al. · Hugging Face",
+      "url": "https://huggingface.co/blog/4bit-transformers-bitsandbytes#can-we-train-4bit8bit-models",
+      "repo": "bitsandbytes-foundation/bitsandbytes",
+      "tags": [
+        "QLoRA",
+        "T4",
+        "NF4"
+      ],
+      "status": "reported",
+      "date": "2023-05-24",
+      "title": "16 GB T4 微调 Llama 13B 时再量化一次量化常量",
+      "summary": "4 位 NF4 权重配合梯度检查点后，长度 1024 的样本仍可能触发显存不足。",
+      "steps": "保持 FP16 计算、AdamW、微批 1 和累积 4 步不变，在 BitsAndBytesConfig 中切换 bnb_4bit_use_double_quant。",
+      "verify": "作者的单卡 T4 对照中，关闭时溢出，开启后可训练。结论针对适配器微调，未比较收敛质量。"
+    },
+    {
+      "category": "推理经验",
+      "repo": "facebookresearch/faiss",
+      "url": "https://github.com/facebookresearch/faiss/wiki/Faiss-on-the-GPU#scratch-memory",
+      "tags": [
+        "Faiss",
+        "CUDA",
+        "Memory"
+      ],
+      "status": "method",
+      "author": "Faiss",
+      "title": "向量检索出现 cudaMalloc 尖峰，检查 Faiss 临时空间",
+      "summary": "临时内存栈耗尽后，检索会回退到堆分配，增加分配和同步开销。",
+      "steps": "记录 GpuResources 的临时空间使用高水位，用 setTempMemory 调整预算，重放同一批查询。",
+      "verify": "比较 cudaMalloc、cudaFree 次数和 P95 延迟，保留索引常驻显存余量。把预算清零可能降低吞吐。"
+    },
+    {
+      "title": "预填充端换机后复用解码端保留的多轮 KV",
+      "category": "推理经验",
+      "repo": "vllm-project/vllm",
+      "url": "https://vllm.ai/blog/2026-10-12-bidirectional-kvxfer-multiturn-agentic-workload",
+      "date": "2026-10-12",
+      "author": "Sunita Nadampalli (AWS)",
+      "tags": [
+        "vLLM",
+        "NIXL",
+        "H200",
+        "Qwen3"
+      ],
+      "summary": "多轮会话切到没有前缀缓存的预填充副本时，历史上下文会被重算。",
+      "steps": "用两台 H200 节点和 EFA 部署 Qwen3-32B，仅关闭预填充端前缀缓存，对照 bidirectional_kv_xfer 开关与 64 词元重算阈值。",
+      "verify": "24K 输入时 TTFT 从 778 降至 460 ms。短前缀的传输成本可能高于重算。",
+      "status": "reported",
+      "modelTitle": "Qwen3 32B"
+    },
+    {
+      "category": "推理经验",
+      "repo": "NVIDIA/TensorRT-LLM",
+      "url": "https://developer.nvidia.com/blog/speed-up-image-generation-with-flux-3-image-klein-on-nvidia-blackwell-gpus/",
+      "tags": [
+        "FLUX 3",
+        "B200",
+        "Ulysses",
+        "CFG"
+      ],
+      "status": "reported",
+      "author": "Olivia Stoner et al. · NVIDIA",
+      "date": "2026-11-06",
+      "title": "FLUX 3 扩到八卡，分别测去噪和整张图的生成时间",
+      "summary": "蒸馏版的去噪步骤少，增加 GPU 后，文本编码和图像解码的占比更高。",
+      "steps": "在 DGX B200 上固定 2048×2048 文生图。VisualGen 的 Base 版设 cfg_size=2、ulysses_size=4，蒸馏版分别设 1 和 8，分别对照各自单卡结果。",
+      "verify": "作者报告中位时延从 14.90 降至 3.00 秒，蒸馏版从 2.73 降至 1.08 秒。八卡蒸馏版约一半时间花在去噪以外。"
+    },
+    {
+      "category": "通信经验",
+      "repo": "NVIDIA/nccl-tests",
+      "url": "https://github.com/NVIDIA/nccl-tests",
+      "tags": [
+        "nccl-tests",
+        "MPI",
+        "Topology"
+      ],
+      "status": "method",
+      "author": "NVIDIA",
+      "title": "八卡节点用同一个测试拆开验证机内和机间通信",
+      "summary": "多机总吞吐下降时，整组 AllReduce 无法直接指出瓶颈在哪一侧。",
+      "steps": "使用 MPI 启动，每节点连续分配八个 rank，每卡一个。设 NCCL_TESTS_SPLIT 为 MOD 8 做跨节点分组，再用 DIV 8 做节点内分组。",
+      "verify": "检查启动时打印的分组，按组比较带宽。输出是单组带宽，其他 rank 排列需重新设计分组。"
+    },
+    {
+      "title": "视频描述服务增加副本后，先检查 CPU 解码瓶颈",
+      "category": "模型部署",
+      "repo": "vllm-project/vllm",
+      "url": "https://vllm.ai/blog/2026-09-18-pynvvideocodec",
+      "date": "2026-09-18",
+      "author": "NVIDIA Computer Vision Team (NVCV)",
+      "tags": [
+        "vLLM",
+        "Qwen3-VL",
+        "H100",
+        "PyNvVideoCodec"
+      ],
+      "summary": "Qwen3-VL-8B 的多副本视频描述任务可能先耗尽主机解码能力。",
+      "steps": "每张 H100 一个副本，启用 CUDA MPS。用 pynvvideocodec 后端固定抽取 16 帧，设两个硬件解码器，与 CPU 解码回放相同视频。",
+      "verify": "八卡稳态吞吐超过 CPU 解码的两倍。核对抽帧一致性，并给多模态 IPC 预留显存。",
+      "status": "reported"
+    },
+    {
+      "title": "多模态输入重复传输时启用共享内存缓存",
+      "category": "推理经验",
+      "repo": "vllm-project/vllm",
+      "url": "https://vllm.ai/blog/2025-11-13-shm-ipc-cache",
+      "date": "2025-11-13",
+      "author": "Donglu Wang (Cohere)",
+      "tags": [
+        "vLLM",
+        "A100",
+        "SHM",
+        "VLM"
+      ],
+      "summary": "四张 A100 80GB 上，Command A Vision 的图像输入即使命中缓存也可能重复跨进程复制。",
+      "steps": "固定 TP4 和 VisionArena-Chat，设置 mm_processor_cache_type=\"shm\"，分别比较首次访问与图像和 KV 均命中的请求。",
+      "verify": "作者测得两类平均 TTFT 分别下降 10.5% 和 40.5%。复测要记录共享内存容量。",
+      "status": "reported"
+    },
+    {
+      "category": "训练经验",
+      "author": "Tuan Hoang Trong et al. · IBM / Meta",
+      "url": "https://pytorch.org/blog/training-using-float8-fsdp2/#experiments",
+      "repo": "pytorch/ao",
+      "tags": [
+        "FP8",
+        "FSDP2",
+        "H100"
+      ],
+      "status": "reported",
+      "date": "2024-11-25",
+      "title": "区分 FP8 线性层和权重通信对大模型训练的贡献",
+      "summary": "只改矩阵乘精度，FSDP 的权重收集仍可能占用大量带宽。",
+      "steps": "先测 BF16，再分别加入 TorchAO 的 FP8 线性层和 FSDP2 的 FP8 all-gather。两侧均开启 torch.compile，序列长度固定为 8K。",
+      "verify": "作者在 512 张 H100 上报告 70B 模型从 960 到 1448 WPS，增幅约 51%。这是组合方案，复测还需对齐批量和重计算设置。"
+    },
+    {
+      "category": "通信经验",
+      "repo": "NVIDIA/nccl",
+      "url": "https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/gpu_troubleshooting.html#topology-detection",
+      "tags": [
+        "NCCL",
+        "PCIe",
+        "Container"
+      ],
+      "status": "method",
+      "author": "NVIDIA",
+      "title": "作业进容器后变慢，核对 NCCL 看到的 PCI 拓扑",
+      "summary": "同一台机器上，虚拟化环境可能只暴露部分 GPU 和网卡之间的连接。",
+      "steps": "对照宿主机与容器的 /sys 挂载、PCI 设备路径和 GPU 到网卡的拓扑，记录实际分配的设备。",
+      "verify": "保持进程绑定和消息尺寸不变，对照通信路径和带宽。虚拟拓扑可能让 NCCL 选错路径。"
+    },
+    {
+      "url": "https://developer.nvidia.com/blog/analysis-driven-optimization-analyzing-and-improving-performance-with-nvidia-nsight-compute-part-2/",
+      "category": "开发调试",
+      "repo": "NVIDIA/cuda-samples",
+      "tags": [
+        "Nsight Compute",
+        "V100",
+        "LSU"
+      ],
+      "status": "reported",
+      "author": "Bob Crovella",
+      "date": "2021-01-27",
+      "title": "访存队列阻塞时按源码行比较实际和理想事务数",
+      "summary": "内存吞吐未达峰值，调度器却经常没有可发射的指令。",
+      "steps": "在 Nsight Compute 查看 Source Counters，把向量求平均改为同一 warp 读取连续元素，再检查事务数和输出。",
+      "verify": "V100 SXM2、CUDA 11.1 案例中问题行事务数是理想值的 8 倍。重排后内核从 78.9 ms 降至 21.6 ms。"
+    },
+    {
+      "url": "https://developer.nvidia.com/blog/analysis-driven-optimization-finishing-the-analysis-with-nvidia-nsight-compute-part-3/",
+      "category": "算子经验",
+      "repo": "NVIDIA/cuda-samples",
+      "tags": [
+        "Warp-Shuffle",
+        "V100",
+        "Reduction"
+      ],
+      "status": "reported",
+      "author": "Bob Crovella",
+      "date": "2021-01-27",
+      "title": "用两级 warp 归约减少共享内存读写",
+      "summary": "合并全局访存后，共享内存归约仍频繁同步。",
+      "steps": "先在各 warp 内用 shuffle 归约，再写出每组部分和，线程块同步后由一个 warp 完成归约。",
+      "verify": "作者的 V100 SXM2、CUDA 11.1 案例从 21.6 ms 降至 12.7 ms。检查浮点加法顺序改变带来的误差。"
+    },
+    {
+      "title": "会话池超出主存后，将冷 KV 分块存入本地 NVMe",
+      "category": "模型部署",
+      "repo": "vllm-project/vllm",
+      "url": "https://vllm.ai/blog/2026-09-10-tiered-kv-offloading",
+      "date": "2026-09-10",
+      "author": "Or Ozeri, Danny Harnik, Ronen Schaffer, Itay Etelis, Varun Sundar Rabindranath",
+      "tags": [
+        "vLLM",
+        "Qwen3.6",
+        "H100",
+        "NVMe"
+      ],
+      "summary": "Qwen3.6-35B-A3B 在两张 H100 上用 TP2，活跃会话过多会触发重复预填充。",
+      "steps": "用 TieringOffloadingSpec 配置 fs 二级存储。首轮 12K、每轮新增 4K、共八轮，最大请求并发 64。",
+      "verify": "会话池超过 128 时，存储方案的预填充吞吐超过其他方案两倍。该指标只覆盖预填充端。",
+      "status": "reported",
+      "modelTitle": "Qwen3.6-35B-A3B"
+    },
+    {
+      "title": "长上下文把 KV 占满时，沿序列切分解码缓存",
+      "category": "推理经验",
+      "repo": "vllm-project/vllm",
+      "url": "https://vllm.ai/blog/2026-08-07-decode-context-parallelism",
+      "date": "2026-08-07",
+      "author": "Seonghee Lee, Sungsoo Ha, Omri Almog (NVIDIA), Lucas Wilkinson (Red Hat AI)",
+      "tags": [
+        "vLLM",
+        "B200",
+        "DCP",
+        "NVFP4"
+      ],
+      "summary": "Kimi K2.6 NVFP4 的八张 B200 部署中，普通张量并行可能复制 KV。",
+      "steps": "保持输入分布和 TP 一致，调节 --decode-context-parallel-size，检查整除条件，从并发 16 扫到 512。",
+      "verify": "纯 TP 在并发 64 时 KV 已满。DCP 在并发 512 时占用 82%。两个负载点不能直接计算加速比。",
+      "status": "reported"
+    },
+    {
+      "category": "训练经验",
+      "author": "Less Wright et al. · Meta / Crusoe",
+      "url": "https://pytorch.org/blog/accelerating-large-scale-training-and-convergence-with-pytorch-float8-rowwise-on-crusoe-2k-h200s/",
+      "repo": "pytorch/torchtitan",
+      "tags": [
+        "FP8",
+        "H200",
+        "TorchTitan"
+      ],
+      "status": "reported",
+      "date": "2025-04-29",
+      "title": "比较逐行 FP8 收敛时，分别对齐训练时间和迭代数",
+      "summary": "相同时间内更快的实现已经多训练了若干步，直接比较损失会混入进度差异。",
+      "steps": "在 TorchTitan 中固定 Llama 3 70B、HSDP2 和上下文并行，开启确定性模式，对照 BF16 与逐行 FP8。",
+      "verify": "作者在 1600 张 H200 上跑 2500 步，FP8 用 24 小时，BF16 用 31 小时 19 分。另测吞吐时应注明确定性模式限制了自动调优。"
+    },
+    {
+      "category": "通信经验",
+      "repo": "NVIDIA/nccl",
+      "url": "https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/networking_troubleshooting.html#troubleshooting-nccl-errors",
+      "tags": [
+        "NCCL",
+        "InfiniBand",
+        "memlock"
+      ],
+      "status": "method",
+      "author": "NVIDIA",
+      "title": "ibv_reg_mr 失败时先检查作业的锁页内存额度",
+      "summary": "InfiniBand 注册固定内存不足时，NCCL 可能报 ibv_create_qp 或 ibv_reg_mr 失败。",
+      "steps": "在实际作业环境用 ulimit -l 查看限制，对比登录环境和容器继承的额度，按集群要求调整后重启测试进程。",
+      "verify": "同卡数和同缓冲区大小复测，核对注册错误是否消失。单看空闲显存无法判断锁页额度。"
+    },
+    {
+      "url": "https://developer.nvidia.com/blog/cuda-graphs/",
+      "category": "开发调试",
+      "repo": "NVIDIA/cuda-samples",
+      "tags": [
+        "CUDA Graphs",
+        "V100",
+        "Synchronization"
+      ],
+      "status": "reported",
+      "author": "Alan Gray",
+      "date": "2019-09-05",
+      "title": "短内核启动间隙大时，先移走逐次同步再评估图捕获",
+      "summary": "每个内核后等待会阻止主机提前提交后续任务。",
+      "steps": "用同一流依次执行 20 个短内核，比较逐次同步、每轮末尾同步和整轮 CUDA 图重放。",
+      "verify": "V100、CUDA 10.1 下运行 1000 轮，含开销的每内核时间依次为 9.6、3.8、3.4 μs。图创建成本需靠多次复用摊薄。"
+    },
+    {
+      "url": "https://docs.nvidia.com/deeplearning/performance/dl-performance-convolutional/index.html#tensor-layout",
+      "category": "算子经验",
+      "repo": "NVIDIA/cudnn-frontend",
+      "tags": [
+        "cuDNN",
+        "NHWC",
+        "A100"
+      ],
+      "status": "reported",
+      "author": "NVIDIA",
+      "title": "卷积前后反复转置时对照 NHWC 和 NCHW",
+      "summary": "Tensor Core 卷积可能先转换输入布局。",
+      "steps": "固定卷积形状和精度，比较全链路 NHWC 与 NCHW，分别统计转置内核和卷积耗时。",
+      "verify": "NVIDIA 在 A100 SXM4 80 GB、CUDA 11.2、cuDNN 8.1 的例子中观察到省去转置的 NHWC 更快。复核相邻算子的转换成本。"
+    },
     {
       "title": "SGLang 在 8 张 H200 上做 DeepSeek-V4.1-Flash 的 1P1D 基线",
       "url": "https://www.lmsys.org/blog/2026-12-23-deepseek-v41-flash-h200-1p1d",
@@ -18582,7 +19006,8 @@
       ],
       "steps": "以 SGLang fba287ba36、DSpark 6 词元和 16K 预填充分块为起点，开启 --cuda-graph-backend-prefill breakable --enable-decoder-tail-cuda-graph。比较目标命中率 0.93、并发 32、输入 65536、输出 512 的请求。",
       "verify": "作者报告平均 TTFT 从 1392.72 降至 904.55 ms，TPOT 从 4.873 升至 5.146 ms，端到端耗时下降 8.97%。复跑还改变了随机种子、KV 容量和监控配置，不能把全部收益归于捕获。",
-      "status": "reported"
+      "status": "reported",
+      "modelTitle": "DeepSeek V4.1 Flash"
     },
     {
       "title": "Qwen3 FP8 权重分片无法整除量化块时调整并行度",
@@ -18619,7 +19044,7 @@
     {
       "title": "H20 上的 GRPO：区分 DSpark 采样收益和完整训练步收益",
       "url": "https://github.com/vllm-project/vime/pull/632",
-      "summary": "Qwen3-4B，H20 ×4，2 个 Actor 设备和 2 个采样设备。固定 DAPO 数学题，每轮 32×8 条样本、回复上限 4096 tokens。与关闭投机相比，DSpark（k=7）每轮训练草稿 10 步并发布。作者在 3ecc7dda 上统计 30 轮（含首轮）：平均采样 223.4 → 168.7 s，含草稿更新的完整步时 426.0 → 377.0 s。复核时对齐回复长度和策略对数概率。本站未复测。",
+      "summary": "DAPO 采样变快后，在线更新草稿模型仍会占用训练步时间。",
       "repo": "vllm-project/vime",
       "category": "训练经验",
       "status": "reported",
@@ -18628,12 +19053,15 @@
         "GRPO",
         "DSpark",
         "H20"
-      ]
+      ],
+      "modelTitle": "Qwen3-4B",
+      "steps": "Qwen3-4B，H20 ×4，2 个 Actor 设备和 2 个采样设备。固定 DAPO 数学题，每轮 32×8 条样本、回复上限 4096 tokens。与关闭投机相比，DSpark（k=7）每轮训练草稿 10 步并发布。",
+      "verify": "作者在 3ecc7dda 上统计 30 轮（含首轮）：平均采样 223.4 → 168.7 s，含草稿更新的完整步时 426.0 → 377.0 s。复核时对齐回复长度和策略对数概率。"
     },
     {
       "title": "vLLM 长提示词拖慢正在解码的短请求",
       "url": "https://docs.vllm.ai/en/stable/configuration/optimization/#performance-tuning-with-chunked-prefill",
-      "summary": "混合回放 8K 提示与短对话，固定到达率，在分块预填充下调整 max_num_batched_tokens。分别报告首 token 延迟、逐 token 延迟的 P99 和总吞吐。",
+      "summary": "长提示的预填充可能挤占短请求的解码时间。",
       "repo": "vllm-project/vllm",
       "category": "推理经验",
       "status": "method",
@@ -18641,7 +19069,9 @@
       "tags": [
         "vLLM",
         "Chunked Prefill"
-      ]
+      ],
+      "steps": "混合回放 8K 提示与短对话，固定到达率，在分块预填充下调整 max_num_batched_tokens。",
+      "verify": "分别报告首 token 延迟、逐 token 延迟的 P99 和总吞吐。"
     },
     {
       "title": "在 Amazon Ergo 的路由专家中跳过全零激活对应的权重行",
@@ -18658,7 +19088,8 @@
       "summary": "Ergo 的 ReLU² 产生大量零值，但普通下投影仍读取全部权重。共享专家处理的词元更多，能跳过的行较少。",
       "steps": "在两台各 8 张 B200 的节点上分别运行预填充和解码。保留共享专家的稠密计算，仅在路由专家中集成稀疏 GEMM2，用 AgentX 对照稠密路径；原型在每步超过 64 个词元时切回稠密计算。",
       "verify": "作者在 16 个并发会话下测得每用户解码速度从 295 升至 325 token/s，总吞吐相近。这是特定稀疏原型的结果，不代表通用 MoE 加速。",
-      "status": "reported"
+      "status": "reported",
+      "modelTitle": "Ergo"
     },
     {
       "title": "vLLM 启动显存紧张时缩小 CUDA 图捕获范围",
@@ -18696,7 +19127,7 @@
     {
       "title": "NCCL 多机训练突然变慢：检查各 rank 是否选错网卡",
       "url": "https://developer.nvidia.com/blog/solve-nccl-communication-issues-faster-with-runtime-diagnostics/",
-      "summary": "NCCL 2.32：对运行中的任务执行 ncclras -D，比对各 rank 的传输路径、网卡和 NCCL_IB_HCA。NVIDIA 案例中，512 个 rank 里只有 504–511 因旧 /etc/nccl.conf 缺少该设置而走了存储网卡。统一配置后用相同拓扑和负载复测。若需主动带宽诊断，在下一次启动时设 NCCL_RUN_DIAGNOSTICS=1，它会同步运行并增加初始化时间。",
+      "summary": "多机作业中，少数进程选错网卡就可能拖慢整个通信组。",
       "repo": "NVIDIA/nccl",
       "category": "通信经验",
       "status": "reported",
@@ -18704,12 +19135,14 @@
       "tags": [
         "NCCL",
         "ncclras"
-      ]
+      ],
+      "steps": "NCCL 2.32：对运行中的任务执行 ncclras -D，比对各 rank 的传输路径、网卡和 NCCL_IB_HCA。",
+      "verify": "NVIDIA 案例中，512 个 rank 里只有 504–511 因旧 /etc/nccl.conf 缺少该设置而走了存储网卡。统一配置后用相同拓扑和负载复测。若需主动带宽诊断，在下一次启动时设 NCCL_RUN_DIAGNOSTICS=1，它会同步运行并增加初始化时间。"
     },
     {
       "title": "TensorRT 动态尺寸切换后 CUDA Graph 重放异常",
       "url": "https://docs.nvidia.com/deeplearning/tensorrt/latest/performance/optimization.html#inference-with-cuda-graphs",
-      "summary": "交替输入两种尺寸，为每种尺寸保留独立执行上下文和固定缓冲区。形状更新后先执行一次普通推理再捕获，逐次对照非图模式的输出与主机提交耗时。",
+      "summary": "图捕获依赖固定的执行上下文和设备地址。",
       "repo": "NVIDIA/TensorRT",
       "category": "推理经验",
       "status": "method",
@@ -18717,7 +19150,9 @@
       "tags": [
         "TensorRT",
         "CUDA Graphs"
-      ]
+      ],
+      "steps": "交替输入两种尺寸，为每种尺寸保留独立执行上下文和固定缓冲区。形状更新后先执行一次普通推理再捕获。",
+      "verify": "逐次对照非图模式的输出与主机提交耗时。"
     },
     {
       "title": "用环形草稿缓存为 GLM-5.3-Flash 的目标模型腾出显存",
@@ -18771,7 +19206,7 @@
     {
       "title": "FlashInfer GDN：核对分块预填充和逐 token 解码的结果",
       "url": "https://flashinfer.ai/2026/12/15/rl-ready-attention.html",
-      "summary": "在 SM100、SM103 或 SM107 上用 CUDA 13 版 PyTorch，固定 BF16 Q/K/V、128 维头和 FP32 状态。用 chunk_gated_delta_rule 对同一序列分别做整段前向和预填充后逐 token 追加；为每条序列独立分配状态槽。比较 64-token 分块边界两侧的输出，再改变同批序列检查逐位一致性。捕获 CUDA Graph 前先做一次 eager 调用。此检查针对算子，不保证整模型一致。",
+      "summary": "分块预填充与逐词解码共用状态，切换时要核对边界值。",
       "repo": "flashinfer-ai/flashinfer",
       "category": "算子经验",
       "status": "method",
@@ -18779,12 +19214,14 @@
       "tags": [
         "FlashInfer",
         "GDN"
-      ]
+      ],
+      "steps": "在 SM100、SM103 或 SM107 上用 CUDA 13 版 PyTorch，固定 BF16 Q/K/V、128 维头和 FP32 状态。用 chunk_gated_delta_rule 对同一序列分别做整段前向和预填充后逐 token 追加；为每条序列独立分配状态槽。",
+      "verify": "比较 64-token 分块边界两侧的输出，再改变同批序列检查逐位一致性。捕获 CUDA Graph 前先做一次 eager 调用。此检查针对算子，不保证整模型一致。"
     },
     {
       "title": "同机多卡 AllReduce 在特定卡对上掉速",
       "url": "https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/gpu_troubleshooting.html#gpu-to-gpu-communication",
-      "summary": "先用 nvidia-smi topo -m 标注卡间路径，再测每对 GPU 的 P2P 带宽和延迟。对同一消息大小运行双卡 nccl-tests，核对慢卡对与实际通信路径。",
+      "summary": "整机平均带宽可能掩盖只有某一对 GPU 才出现的退化。",
       "repo": "NVIDIA/nccl",
       "category": "通信经验",
       "status": "method",
@@ -18792,7 +19229,9 @@
       "tags": [
         "NCCL",
         "P2P"
-      ]
+      ],
+      "steps": "先用 nvidia-smi topo -m 标注卡间路径，再测每对 GPU 的 P2P 带宽和延迟。",
+      "verify": "对同一消息大小运行双卡 nccl-tests，核对慢卡对与实际通信路径。"
     },
     {
       "title": "要求批次不变性时，单独比较解码注意力内核",
@@ -18847,7 +19286,7 @@
     {
       "title": "H20-3e 多轮 Agent 请求：检查队列压力与会话前缀复用",
       "url": "https://vllm.ai/blog/2026-12-28-vllm-router-agent-aware-scheduling",
-      "summary": "AgentX Full，DeepSeek-V4.1-Flash-1017，vLLM 0.32.0 + DSpark。两台各 8 张 H20-3e，PD 混部，每机 TP4 × DP2。用 0.1.15 的会话哈希对照 d6d2811e 的容量筛选与 KV 感知调度。作者报告 64 并发输出吞吐 1788.05 tokens/s（+5.51%），128 并发两者接近。按并发分别比较排队时间、TTFT 和端到端时延；勿外推至 PD 分离或后续合入版本。",
+      "summary": "会话路由需要在前缀复用与排队时间之间权衡。",
       "repo": "vllm-project/router",
       "category": "推理经验",
       "status": "reported",
@@ -18855,12 +19294,15 @@
       "tags": [
         "H20-3e",
         "vLLM-Router"
-      ]
+      ],
+      "modelTitle": "DeepSeek V4.1 Flash",
+      "steps": "AgentX Full，DeepSeek-V4.1-Flash-1017，vLLM 0.32.0 + DSpark。两台各 8 张 H20-3e，PD 混部，每机 TP4 × DP2。用 0.1.15 的会话哈希对照 d6d2811e 的容量筛选与 KV 感知调度。",
+      "verify": "作者报告 64 并发输出吞吐 1788.05 tokens/s（+5.51%），128 并发两者接近。按并发分别比较排队时间、TTFT 和端到端时延；勿外推至 PD 分离或后续合入版本。"
     },
     {
       "title": "矩阵转置合并访存后仍出现共享内存冲突",
       "url": "https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#shared-memory-in-matrix-multiplication-c-aat",
-      "summary": "用 FP32 矩阵比较共享内存瓦片宽度 32 和 33 的转置实现。固定线程布局，核对边界块结果，记录 bank 冲突次数与有效带宽。",
+      "summary": "合并全局访存后，按列访问共享内存仍可能触发存储体冲突。",
       "repo": "NVIDIA/cuda-samples",
       "category": "算子经验",
       "status": "method",
@@ -18868,7 +19310,9 @@
       "tags": [
         "CUDA",
         "Shared memory"
-      ]
+      ],
+      "steps": "用 FP32 矩阵比较共享内存瓦片宽度 32 和 33 的转置实现。",
+      "verify": "固定线程布局，核对边界块结果，记录 bank 冲突次数与有效带宽。"
     },
     {
       "title": "显存刚好装下 MoE 时，量化专家分页的额外成本",
@@ -18921,7 +19365,7 @@
     {
       "title": "异步搬运后共享内存偶发读到旧值",
       "url": "https://docs.nvidia.com/compute-sanitizer/ComputeSanitizer/index.html#racecheck-support-for-asynchronous-copy",
-      "summary": "在支持 cp.async 的 GPU 上用 Compute Sanitizer 的 racecheck 检查双缓冲示例。核对异步拷贝完成与跨线程同步的位置，修复后重复验证输出及竞争报告。",
+      "summary": "双缓冲切换时，消费者可能在传输完成前读取下一块数据。",
       "repo": "NVIDIA/compute-sanitizer-samples",
       "category": "开发调试",
       "status": "method",
@@ -18929,7 +19373,9 @@
       "tags": [
         "Compute Sanitizer",
         "cp.async"
-      ]
+      ],
+      "steps": "在支持 cp.async 的 GPU 上用 Compute Sanitizer 的 racecheck 检查双缓冲示例。核对异步拷贝完成与跨线程同步的位置。",
+      "verify": "修复后重复验证输出及竞争报告。"
     },
     {
       "title": "把视频预处理和解码移到独立的多模态编码节点",
@@ -18983,7 +19429,7 @@
     {
       "title": "Nsight Compute 多次回放时缓存命中率偏离线上",
       "url": "https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html#cache-control",
-      "summary": "使用相同 GEMM 形状和预热步骤，对比默认清缓存和 --cache-control none 两种采集方式。报告 L2 命中率、DRAM 字节数及独立 CUDA Event 计时。",
+      "summary": "分析器在回放间清空缓存，可能改变被测内核的初始状态。",
       "repo": "NVIDIA/cutlass",
       "category": "开发调试",
       "status": "method",
@@ -18991,7 +19437,9 @@
       "tags": [
         "Nsight Compute",
         "L2"
-      ]
+      ],
+      "steps": "使用相同 GEMM 形状和预热步骤，对比默认清缓存和 --cache-control none 两种采集方式。",
+      "verify": "报告 L2 命中率、DRAM 字节数及独立 CUDA Event 计时。"
     },
     {
       "title": "扩容 MoE 时把新增工作进程的准备移到服务暂停之前",
@@ -19046,7 +19494,7 @@
     {
       "title": "并发 CUDA 流上的 cuBLAS 结果无法逐位复现",
       "url": "https://docs.nvidia.com/cuda/cublas/index.html#results-reproducibility",
-      "summary": "固定 GPU、工具链与输入，令各流写入独立输出。对比共享句柄、每流独立句柄和每流独立工作区，逐位核对重复 GEMM 输出并记录吞吐。",
+      "summary": "多个流共享资源时，工作区分配会影响重复执行的一致性。",
       "repo": "NVIDIA/CUDALibrarySamples",
       "category": "算子经验",
       "status": "method",
@@ -19054,7 +19502,9 @@
       "tags": [
         "cuBLAS",
         "GEMM"
-      ]
+      ],
+      "steps": "固定 GPU、工具链与输入，令各流写入独立输出。对比共享句柄、每流独立句柄和每流独立工作区。",
+      "verify": "逐位核对重复 GEMM 输出并记录吞吐。"
     },
     {
       "title": "多卡独立调优选出不同策略时，在屏障后重载结果",
@@ -19109,7 +19559,7 @@
     {
       "title": "TensorRT 输入尺寸频繁变化时首批延迟升高",
       "url": "https://docs.nvidia.com/deeplearning/tensorrt/latest/performance/optimization.html#overhead-of-shape-change-and-optimization-profile-switching",
-      "summary": "对同一引擎分别按交替尺寸和尺寸分组的次序回放相同输入。分开记录切换优化配置后的第一批与稳定批次延迟，计算分组带来的排队时间。",
+      "summary": "动态输入切换后首批请求的执行成本可能高于后续请求。",
       "repo": "NVIDIA/TensorRT",
       "category": "推理经验",
       "status": "method",
@@ -19117,7 +19567,9 @@
       "tags": [
         "TensorRT",
         "Optimization profile"
-      ]
+      ],
+      "steps": "对同一引擎分别按交替尺寸和尺寸分组的次序回放相同输入。",
+      "verify": "分开记录切换优化配置后的第一批与稳定批次延迟，计算分组带来的排队时间。"
     },
     {
       "title": "小批次解码时只为常见形状启用 SGLang 编译",
@@ -19654,6 +20106,1770 @@
       "steps": "先执行 memcheck，再用 compute-sanitizer --tool synccheck 运行包含尾块的样本。定位 Barrier error detected 后的源码行和线程坐标。",
       "verify": "区分 warp 与线程块范围的分歧，修正参与线程条件，再测完整块和尾块。Synccheck 不检查访存错误。",
       "status": "method"
+    },
+    {
+      "title": "长提示高负载时把 KV 传输提交移出解码主循环",
+      "category": "模型部署",
+      "repo": "vllm-project/vllm",
+      "url": "https://vllm.ai/blog/2026-10-14-nixl-push-connector",
+      "date": "2026-10-14",
+      "author": "Sunita Nadampalli (AWS), Nicolò Lucchesi (Mistral)",
+      "tags": [
+        "vLLM",
+        "H200",
+        "NIXL",
+        "EFA"
+      ],
+      "summary": "两台 H200 节点通过 EFA 连接，Qwen3-32B 的解码端拉取 KV 会阻塞执行。",
+      "steps": "1P1D 两端同时将 NixlConnector 改为 NixlPushConnector。关闭解码端前缀缓存，固定输出 128，扫描 1 至 8 QPS。",
+      "verify": "16K 输入、8 QPS 下 TTFT 约从 1744 降到 540 ms。推送要求提前选定解码节点。",
+      "status": "reported",
+      "modelTitle": "Qwen3 32B"
+    },
+    {
+      "title": "GPT-OSS 的滑窗层是否值得量化 KV",
+      "category": "推理经验",
+      "repo": "vllm-project/vllm",
+      "url": "https://vllm.ai/blog/2026-04-22-fp8-kvcache",
+      "date": "2026-04-22",
+      "author": "Jonas Kübler* (AWS) et al.",
+      "tags": [
+        "vLLM",
+        "H100",
+        "FP8",
+        "GPT-OSS"
+      ],
+      "summary": "H100 上滑窗层的 KV 长度有界，量化成本可能抵消访存收益。",
+      "steps": "用 GPT-OSS-20B 做单请求测试，对比 BF16、全 FP8 和加 --kv-cache-dtype-skip-layers sliding_window 的 FP8。",
+      "verify": "全 FP8 和跳过滑窗的逐词延迟斜率分别为 BF16 的 80% 与 71%。这是随长度增长的斜率，还需测首词和精度。",
+      "status": "reported",
+      "modelTitle": "GPT-OSS 20B"
+    },
+    {
+      "category": "训练经验",
+      "author": "Vinh Nguyen et al. · PyTorch / NVIDIA",
+      "url": "https://pytorch.org/blog/accelerating-pytorch-with-cuda-graphs/#mask-r-cnn",
+      "repo": "pytorch/pytorch",
+      "tags": [
+        "CUDA Graphs",
+        "Mask-R-CNN",
+        "MLPerf"
+      ],
+      "status": "reported",
+      "date": "2021-10-26",
+      "title": "Mask R-CNN 训练只捕获形状稳定的主干",
+      "summary": "动态检测分支难以整图捕获，短内核又容易受 CPU 提交延迟影响。",
+      "steps": "先预热主干，复用静态输入缓冲区，用 CUDA Graph 重放骨干网络，动态分支保留原执行方式。",
+      "verify": "MLPerf Training 1.0 的 272 GPU 案例中，捕获部分从 31 ms 降到 6 ms，完整训练加速约 1.70 倍。两种计时边界要分开。"
+    },
+    {
+      "category": "通信经验",
+      "repo": "NVIDIA/nccl",
+      "url": "https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/networking_troubleshooting.html#id3",
+      "tags": [
+        "NCCL",
+        "RoCE",
+        "GID"
+      ],
+      "status": "method",
+      "author": "NVIDIA",
+      "title": "升级 NCCL 后 RoCE 报 ibv_modify_qp 参数错误",
+      "summary": "旧作业脚本固定了 GID 索引，换网卡或升级后可能选到错误条目。",
+      "steps": "核对实际加载的 NCCL 版本。2.21 及以上移除 NCCL_IB_GID_INDEX 覆盖，让库动态选择。更早的版本用 show_gids 找到 RoCE v2 对应索引。",
+      "verify": "固定网卡与对端复测连接，检查 Invalid argument 是否消失。流量类别需另按网络配置核对。"
+    },
+    {
+      "url": "https://developer.nvidia.com/blog/how-overlap-data-transfers-cuda-cc/",
+      "category": "开发调试",
+      "repo": "NVIDIA/cuda-samples",
+      "tags": [
+        "CUDA Streams",
+        "PCIe",
+        "Copy-Engine"
+      ],
+      "status": "reported",
+      "author": "Mark Harris",
+      "date": "2012-12-13",
+      "title": "多流异步传输反而变慢时交换提交顺序",
+      "summary": "同一组传输与内核受复制引擎数量和排队顺序影响。",
+      "steps": "使用锁页缓冲区，比较每流依次提交上传、计算、下载和按三种操作分批提交。保持各流内部依赖。",
+      "verify": "C1060 上两种顺序分别耗时 13.64 和 8.85 ms，C2050 上为 5.74 和 7.60 ms。换卡后重测重叠区间。"
+    },
+    {
+      "url": "https://docs.nvidia.com/deeplearning/performance/dl-performance-convolutional/index.html#channels",
+      "category": "算子经验",
+      "repo": "NVIDIA/cudnn-frontend",
+      "tags": [
+        "cuDNN",
+        "RGB",
+        "A100"
+      ],
+      "status": "reported",
+      "author": "NVIDIA",
+      "title": "RGB 首层卷积是否值得从三通道补到四通道",
+      "summary": "小通道、步长为 2 的首层卷积可能命中特化内核。",
+      "steps": "在 NHWC 输入和卷积权重中增加零通道，保持输出通道和尺寸不变，对照原始三通道结果。",
+      "verify": "A100 SXM4、cuDNN 8.1 的示例中四通道更快。该版本已有自动填充，显式补齐的耗时也要计入。"
+    },
+    {
+      "title": "训推共卡时逐轮测量休眠后的残留显存",
+      "category": "模型部署",
+      "repo": "vllm-project/vllm",
+      "url": "https://vllm.ai/blog/2026-12-07-sleep-whole-gpu",
+      "date": "2026-12-07",
+      "author": "Zhixin Huo (Alibaba Cloud) et al.",
+      "tags": [
+        "vLLM",
+        "GB300",
+        "RL",
+        "Sleep"
+      ],
+      "summary": "DeepSeek-V4.1-Flash 在 GB300 上以 DP4EP4 运行，一级休眠后训练器仍可能拿不到足够显存。",
+      "steps": "记录三轮休眠与唤醒时间、最忙卡残留量。按原文分阶段释放图内存池、挂起 NCCL 并检查点化 CUDA 状态，逐轮核验 GSM8K。",
+      "verify": "原文从 16730 MiB 降至 3 MiB。DP 与 EP 组合用到了实验分支和未合入补丁，不能直接作为主线承诺。",
+      "status": "reported",
+      "modelTitle": "DeepSeek V4.1 Flash"
+    },
+    {
+      "title": "GLM-5.3 长对话同时排查预填充并行度和解码容量",
+      "category": "推理经验",
+      "repo": "vllm-project/vllm",
+      "url": "https://vllm.ai/blog/2026-10-23-glm53-part2-pcp-dcp-hisparse",
+      "date": "2026-10-23",
+      "author": "vLLM Team",
+      "tags": [
+        "vLLM",
+        "H200",
+        "GLM-5.3",
+        "HiSparse"
+      ],
+      "summary": "两台八卡 H200 上，单独切分预填充计算仍会复制 MLA 的 KV。",
+      "steps": "固定解码端 Hybrid HiSparse，预填充端对比 DP8 与 PCP8 加 DCP8。每个并发重启服务，按 AgentX 回放一小时。",
+      "verify": "作者报告并发不超过 32 时，同吞吐的用户速度为基线的 1.7 至 3.2 倍。吞吐含命中输入，MTP 接受长度人为固定。",
+      "status": "reported",
+      "modelTitle": "GLM-5.3"
+    },
+    {
+      "category": "训练经验",
+      "author": "Yanli Zhao et al. · PyTorch",
+      "url": "https://pytorch.org/blog/introducing-pytorch-fully-sharded-data-parallel-api/#benchmark-results",
+      "repo": "pytorch/pytorch",
+      "tags": [
+        "FSDP",
+        "A100",
+        "GPT"
+      ],
+      "status": "reported",
+      "date": "2022-03-14",
+      "title": "扩容 GPT 训练时同时报告单卡效率与总吞吐",
+      "summary": "节点变多后，跨节点通信可能抵消参数分片收益。",
+      "steps": "按原文用 FP16、SGD 和随机输入复现 GPT 175B，序列长度 512，记录每步通信占比并固定批量口径。",
+      "verify": "作者在 128 张 40 GB A100、批量 20 时测得每卡 159 TFLOP/s，继续增加卡数后单卡吞吐下降。该测试不含真实数据管线。"
+    },
+    {
+      "category": "通信经验",
+      "repo": "NVIDIA/nccl",
+      "url": "https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/networking_troubleshooting.html#latency-testing-with-ib-write-lat",
+      "tags": [
+        "NCCL",
+        "RDMA",
+        "Latency"
+      ],
+      "status": "method",
+      "author": "NVIDIA",
+      "title": "带宽跑满仍有长尾，补测点对点 RDMA 延迟",
+      "summary": "带宽均值正常的节点对也可能偶发停顿。",
+      "steps": "在两端选定同一条网络路径。服务端执行 ib_write_lat -d <设备>，客户端加上服务端地址，分时段重复测量。",
+      "verify": "与健康节点对照延迟分布，并对齐作业停顿时间。点对点结果只能定位链路，不能直接推算 AllReduce 时延。"
+    },
+    {
+      "url": "https://triton-lang.org/main/programming-guide/chapter-3/debugging.html#using-triton-s-debugging-operations",
+      "category": "开发调试",
+      "repo": "triton-lang/triton",
+      "tags": [
+        "Triton",
+        "TRITON_DEBUG"
+      ],
+      "status": "method",
+      "author": "Triton",
+      "title": "Triton 越界条件成立却没有触发断言",
+      "summary": "静态形状约束和运行时索引检查发生在不同阶段。",
+      "steps": "静态约束用 static_assert。运行时用 device_assert，并在执行前设置 TRITON_DEBUG=1。",
+      "verify": "用一组合法索引和一组触发条件的索引对照。device_print 不受该开关控制。"
+    },
+    {
+      "url": "https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#effects-of-misaligned-accesses",
+      "category": "算子经验",
+      "repo": "NVIDIA/cuda-samples",
+      "tags": [
+        "Coalescing",
+        "V100",
+        "Global-Memory"
+      ],
+      "status": "reported",
+      "author": "NVIDIA",
+      "title": "切片只偏移一个浮点数为何增加一次访存",
+      "summary": "连续地址也可能横跨额外的 32 字节段。",
+      "steps": "对齐起点后逐个增加 float 偏移量，测复制带宽和每个 warp 涉及的段数，重点对比偏移 0、1、8。",
+      "verify": "V100 对齐时约 790 GB/s。错位后段数从 4 增至 5，但邻近 warp 复用令带宽仍约为原来的九成。"
+    },
+    {
+      "title": "引擎重启时复用权重守护进程",
+      "category": "模型部署",
+      "repo": "sgl-project/sglang",
+      "url": "https://www.lmsys.org/blog/2026-08-21-sglang-fast-recovery",
+      "date": "2026-08-21",
+      "author": "Ant Ling Infra Team (Ant Group), Alibaba, SGLang Team",
+      "tags": [
+        "SGLang",
+        "H20-3e",
+        "FP8",
+        "IPC"
+      ],
+      "summary": "Ling-2.6-1T FP8 在八张 H20-3e 上重启，读取权重是主要开销。",
+      "steps": "先启动权重缓存进程，客户端用 --weight-cache-mode client，分别计时权重映射和服务就绪。",
+      "verify": "权重加载从约 495 秒降到 0.63 秒，但完整启动仍需约 32 秒。守护进程需保留有效权重。",
+      "status": "reported"
+    },
+    {
+      "title": "GPT-OSS 混合注意力的显存池切分限制并发",
+      "category": "推理经验",
+      "repo": "sgl-project/sglang",
+      "url": "https://www.lmsys.org/blog/2026-11-11-unified-memory",
+      "date": "2026-11-11",
+      "author": "Cheng Wan, Caihua Li, Yonghao Zhuang, Seokwoo Song, Shuwen Wang, Lianmin Zheng",
+      "tags": [
+        "SGLang",
+        "H200",
+        "GPT-OSS",
+        "KV Cache"
+      ],
+      "summary": "GPT-OSS-20B 的滑窗和全注意力缓存各自预留容量，容易一边闲置一边排队。",
+      "steps": "单张 H200、SGLang daa171846f，输入 512、输出 1536、并发 1024，比较默认分池和 --enable-unified-memory。",
+      "verify": "两轮均值显示吞吐提高 14%，首词从 43 秒降到 6 秒。该参数管理框架缓存池。",
+      "status": "reported",
+      "modelTitle": "GPT-OSS 20B"
+    },
+    {
+      "category": "训练经验",
+      "author": "DeepSpeed",
+      "url": "https://www.deepspeed.ai/tutorials/autotuning/#throughput-comparison",
+      "repo": "deepspeedai/DeepSpeed",
+      "tags": [
+        "ZeRO",
+        "V100",
+        "Autotuning"
+      ],
+      "status": "reported",
+      "title": "自动调优 ZeRO 时别只测试偶数微批",
+      "summary": "手工按固定间隔增大微批，可能跳过更高效的配置。",
+      "steps": "复现 GPT2-large 的 FP16 实验，启用 DeepSpeed Autotuning 的快速模式，保留每卡微批和 ZeRO 阶段的配对结果。",
+      "verify": "16 张 V100 上，ZeRO-1 手调微批 2 为 56.797 样本/秒，自动调优微批 3 为 69.061。原文计时集中在引擎内部，还应复测数据加载。"
+    },
+    {
+      "category": "通信经验",
+      "repo": "NVIDIA/nccl",
+      "url": "https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/networking_troubleshooting.html#rdma-protocol-statistics",
+      "tags": [
+        "NCCL",
+        "RDMA",
+        "RoCE"
+      ],
+      "status": "method",
+      "author": "NVIDIA",
+      "title": "用 RDMA 计数器增量区分历史报错和当前重传",
+      "summary": "网卡累计计数非零，无法单独证明本轮训练发生了丢包。",
+      "steps": "在复现前后分别采集 rdma statistic，按端口比较 packet_seq_err、rnr_nak_retry_err 和 local_ack_timeout_err。",
+      "verify": "将增量与慢请求时间对齐，并与空载窗口对照。重试增长是传输异常线索，仍需核对对端和链路。"
+    },
+    {
+      "url": "https://triton-lang.org/main/programming-guide/chapter-3/debugging.html#using-the-interpreter",
+      "category": "开发调试",
+      "repo": "triton-lang/triton",
+      "tags": [
+        "Triton",
+        "TRITON_INTERPRET"
+      ],
+      "status": "method",
+      "author": "Triton",
+      "title": "逐个检查 Triton 程序实例的偏移与掩码",
+      "summary": "尾块数值异常时，可先缩小输入排查索引公式。",
+      "steps": "启用 TRITON_INTERPRET=1，逐步检查 program_id、偏移和掩码，必要时将 BF16 转为 FP32。",
+      "verify": "解释器顺序模拟，不支持部分间接寻址。关闭解释器后在 NVIDIA GPU 上复核并发行为。"
+    },
+    {
+      "url": "https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#shared-memory-in-matrix-multiplication-c-ab",
+      "category": "算子经验",
+      "repo": "NVIDIA/cuda-samples",
+      "tags": [
+        "GEMM",
+        "V100",
+        "Shared memory"
+      ],
+      "status": "reported",
+      "author": "NVIDIA",
+      "title": "矩阵乘已合并读取 A，继续消除 B 的重复加载",
+      "summary": "一个线程块内的多个 warp 会重复访问同一个 B 分块。",
+      "steps": "先把 A 分块存入共享内存，再增加 B 分块缓存。跨 warp 消费 B 前执行线程块同步。",
+      "verify": "NVIDIA 的 V100 示例有效带宽依次为 119.9、144.4、195.5 GB/s。更换分块后还要检查驻留块数。"
+    },
+    {
+      "title": "缓存总命中率不变时检查命中层级",
+      "category": "模型部署",
+      "repo": "sgl-project/sglang",
+      "url": "https://www.lmsys.org/blog/2026-11-02-hicache-distributed-serving",
+      "date": "2026-11-02",
+      "author": "Zhangheng Huang et al.",
+      "tags": [
+        "SGLang",
+        "HiCache",
+        "GB300",
+        "GLM"
+      ],
+      "summary": "GLM-5.2-NVFP4 的 GPU 与主存总命中率相近，主机回传量仍可相差很大。",
+      "steps": "两个预填充引擎各用四张 GB300，固定 TP4/CP4 和每引擎 960 GB 主存预算，对照 GPU 复制与按 CP 分页切分。",
+      "verify": "三小时内总命中率约 93%，分片后主存供给词元减少 81.2%。两组总输入量相差 1.8%。",
+      "status": "reported"
+    },
+    {
+      "title": "单独测预填充图的回放收益",
+      "category": "推理经验",
+      "repo": "sgl-project/sglang",
+      "url": "https://www.lmsys.org/blog/2026-08-17-advanced-cuda-graph",
+      "date": "2026-08-17",
+      "author": "SGLang Team",
+      "tags": [
+        "SGLang",
+        "GB300",
+        "GPT-OSS",
+        "CUDA Graphs"
+      ],
+      "summary": "GPT-OSS-120B 的建图开销与稳态回放收益应分开。",
+      "steps": "四张 GB300 用 TP4，固定输入长度、单请求输出一个词元，关闭解码图，比较 eager、可中断图和完整捕获。",
+      "verify": "仅计预填充，可中断图和完整捕获分别达到 eager 的 1.70 和 1.93 倍。另测冷启动。",
+      "status": "reported",
+      "modelTitle": "GPT-OSS 120B"
+    },
+    {
+      "category": "训练经验",
+      "author": "Edward Beeching et al. · Hugging Face",
+      "url": "https://huggingface.co/blog/trl-peft#step-3-use-the-same-model-to-get-the-reference-and-active-logits",
+      "repo": "huggingface/trl",
+      "tags": [
+        "PPO",
+        "LoRA",
+        "A100"
+      ],
+      "status": "reported",
+      "date": "2023-03-09",
+      "title": "PPO 微调共享冻结底座，减少一份参考模型",
+      "summary": "PPO 需要策略和参考分布，同时驻留两份 20B 模型会挤占显存。",
+      "steps": "按 GPT-NeoX 案例以 8 位加载冻结底座，策略前向启用 LoRA，参考前向临时禁用适配器。",
+      "verify": "作者在 24 GB RTX 4090 上验证步骤，完整训练在单张 A100 上完成。先确认禁用后的输出与目标参考策略一致。"
+    },
+    {
+      "category": "通信经验",
+      "repo": "NVIDIA/nccl",
+      "url": "https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/usage/communicators.html#using-mig-instances",
+      "tags": [
+        "NCCL",
+        "MIG",
+        "NVLink"
+      ],
+      "status": "method",
+      "author": "NVIDIA",
+      "title": "用 MIG 组通信器时检查每个进程选到的实例",
+      "summary": "NCCL 2.31 引入实验性 MIG 支持，两个 rank 不能复用同一个 MIG 实例。",
+      "steps": "确认 CUDA 驱动版本至少为 13.0，记录每个 rank 的实例标识。按文档设置 NCCL_MNNVL_ENABLE=0，再运行小规模集合通信。",
+      "verify": "逐项核对设备映射和归约结果。MIG 不支持 NVLS，不能沿用整卡 NVLink 吞吐预期。"
+    },
+    {
+      "url": "https://docs.nvidia.com/cuda/cufft/index.html#plan-initialization-time",
+      "category": "开发调试",
+      "repo": "NVIDIA/CUDALibrarySamples",
+      "tags": [
+        "cuFFT",
+        "JIT"
+      ],
+      "status": "method",
+      "author": "NVIDIA",
+      "title": "首次 FFT 过慢时把建计划与实际执行分开",
+      "summary": "计划初始化可能触发模块加载与即时编译。",
+      "steps": "固定变换尺寸和批次，分别计时首次建计划、再次建计划以及复用计划后的执行。",
+      "verify": "检查驱动缓存是否生效，报告冷启动和稳态两组结果。显存紧张时先初始化 cuFFT。"
+    },
+    {
+      "url": "https://developer.nvidia.com/blog/gpu-pro-tip-fast-histograms-using-shared-atomics-maxwell/",
+      "category": "算子经验",
+      "repo": "NVIDIA/cuda-samples",
+      "tags": [
+        "Histogram",
+        "Atomics",
+        "Maxwell"
+      ],
+      "status": "reported",
+      "author": "Nikolay Sakharnykh",
+      "date": "2015-03-17",
+      "title": "直方图分桶冲突多时比较共享和全局原子操作",
+      "summary": "输入分布改变时，热点桶会让多个线程争用同一位置。",
+      "steps": "每个线程块先生成局部直方图，分别使用共享或全局原子加，再统一合并。用均匀和偏斜输入核对各桶。",
+      "verify": "1080p 图像上 Maxwell TITAN X 的共享方案接近两倍速度，Kepler TITAN 多数情况反而全局方案更快。"
+    },
+    {
+      "title": "混合滑窗模型的多轮缓存何时需要第三层",
+      "category": "模型部署",
+      "repo": "sgl-project/sglang",
+      "url": "https://www.lmsys.org/blog/2026-08-11-unified-radix-cache",
+      "date": "2026-08-11",
+      "author": "Zhangheng Huang, Ke Bao, Yi Zhang, Jialin Ouyang, Sicheng Pan",
+      "tags": [
+        "SGLang",
+        "H200",
+        "HiCache",
+        "Mooncake"
+      ],
+      "summary": "DeepSeek-V4-Flash 的长对话可能将历史前缀挤出前两层。",
+      "steps": "四张 H200、TP4，48 客户端跑 60 轮，每轮 4096 入、16 出。依次测试 GPU、加主机缓存、再加 500 GiB Mooncake Store。",
+      "verify": "作者报告第三层在后期仍维持约 98% 命中率。另测恢复耗时，命中率不能替代首词延迟。",
+      "status": "reported"
+    },
+    {
+      "title": "长前缀下拆开检查首词和逐词时延",
+      "category": "推理经验",
+      "repo": "sgl-project/sglang",
+      "url": "https://www.lmsys.org/blog/2026-11-19-deepseek-v41-h20",
+      "date": "2026-11-19",
+      "author": "Siyuan Chen et al.",
+      "tags": [
+        "SGLang",
+        "DeepSeek",
+        "H20-3e",
+        "CP"
+      ],
+      "summary": "DeepSeek-V4.1-Flash 在八张 H20-3e 上分离预填充和解码，每端四卡。",
+      "steps": "保留 EP4，将两端 TP4 注意力切到预填充交错 CP4、解码 DP4 和并行输出头。并发 24，输入 64K、输出 500。",
+      "verify": "单轮平均 TTFT 从 12.04 降到 5.16 秒，TPOT 从 3.20 升到 4.79 ms。需同时检查两端排队。",
+      "status": "reported",
+      "modelTitle": "DeepSeek V4.1 Flash"
+    },
+    {
+      "category": "训练经验",
+      "author": "Suraj Patil et al. · Hugging Face",
+      "url": "https://huggingface.co/blog/dreambooth#using-prior-preservation-when-training-faces",
+      "repo": "huggingface/diffusers",
+      "tags": [
+        "DreamBooth",
+        "A100",
+        "Diffusers"
+      ],
+      "status": "reported",
+      "date": "2022-11-07",
+      "title": "DreamBooth 人像微调过拟合时对照先验保持",
+      "summary": "人像微调后换提示仍出现固定背景或明显噪点。",
+      "steps": "固定种子、AdamW、学习率 2e-6 和 1200 步，分别启用和关闭先验保持，比较同组未见提示。",
+      "verify": "作者在两张 40 GB A100 上观察到启用后效果改善但仍有噪斑。固定采样器再评价，原文是视觉对照。"
+    },
+    {
+      "category": "通信经验",
+      "repo": "NVIDIA/nccl",
+      "url": "https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/usage/p2p.html#two-sided-communication",
+      "tags": [
+        "NCCL",
+        "SendRecv",
+        "P2P"
+      ],
+      "status": "method",
+      "author": "NVIDIA",
+      "title": "邻居交换互相等待时把并发收发放进同一组",
+      "summary": "环形交换中，每个 rank 都先发后收，可能互相等待。",
+      "steps": "将需要并发推进的 ncclSend 和 ncclRecv 放在 ncclGroupStart 与 ncclGroupEnd 之间，逐对核对元素个数和数据类型。",
+      "verify": "用发送方编号填充数据并检查接收顺序。同一对端的组内操作仍按顺序执行。"
+    },
+    {
+      "url": "https://docs.nvidia.com/compute-sanitizer/ComputeSanitizer/index.html#padding",
+      "category": "开发调试",
+      "repo": "NVIDIA/compute-sanitizer-samples",
+      "tags": [
+        "Memcheck",
+        "Padding"
+      ],
+      "status": "method",
+      "author": "NVIDIA",
+      "title": "越界写落入相邻合法分配时增加检测间隔",
+      "summary": "连续分配的缓冲区可能掩盖越界读写。",
+      "steps": "对最小复现运行 compute-sanitizer --tool memcheck --padding 32，检查报告的访问地址。",
+      "verify": "确认越界位置落入新增间隔，修正偏移后重跑。填充会增加显存压力。"
+    },
+    {
+      "url": "https://developer.nvidia.com/blog/fast-dynamic-indexing-private-arrays-cuda/",
+      "category": "算子经验",
+      "repo": "NVIDIA/cuda-samples",
+      "tags": [
+        "Local-Memory",
+        "K20",
+        "Shared memory"
+      ],
+      "status": "reported",
+      "author": "Maxim Milakov",
+      "date": "2015-02-11",
+      "title": "线程私有数组使用不同动态下标时减少访存重放",
+      "summary": "一个 warp 各线程的下标不同，局部内存加载可能反复执行。",
+      "steps": "把小数组改存到共享内存，按数组下标乘块大小再加线程号寻址。对照统一下标和离散下标。",
+      "verify": "K20 特定最差模式下，局部内存离散寻址比统一寻址慢 24 倍。检查替换后的共享内存占用和并发度。"
+    },
+    {
+      "title": "扩展专家并行组时预留拓扑容量",
+      "category": "模型部署",
+      "repo": "sgl-project/sglang",
+      "url": "https://www.lmsys.org/blog/2026-10-21-elastic-ep-scaling-nixl",
+      "date": "2026-10-21",
+      "author": "Yoray Zack — Senior Software Architect at NVIDIA and SGLang contributor",
+      "tags": [
+        "SGLang",
+        "NIXL",
+        "H100",
+        "MoE"
+      ],
+      "summary": "DeepSeek-V3-Lite FP8 在八张 H100 上扩容，整体重启会打断服务。",
+      "steps": "启动时用 max_ep_size 预留元数据和通信缓冲区容量，新增进程后台初始化。对照相同图捕获范围的重启方案。",
+      "verify": "作者测得首个请求完成速度为重启的 5.3 至 8.2 倍，扩容后核对 GSM8K。该指标不代表稳态吞吐。",
+      "status": "reported"
+    },
+    {
+      "title": "为单会话 Agent 测量低延迟模式",
+      "category": "推理经验",
+      "repo": "sgl-project/sglang",
+      "url": "https://www.lmsys.org/blog/2026-10-18-sglang-low-latency-mode",
+      "date": "2026-10-18",
+      "author": "SGLang, NVIDIA and AMD teams",
+      "tags": [
+        "SGLang",
+        "GB300",
+        "DSpark",
+        "DeepSeek"
+      ],
+      "summary": "DeepSeek-V4.1-Flash 配合 DSpark 时，小批次内核的固定开销占比更高。",
+      "steps": "在四张 GB300 上分别用标准和低延迟模式回放同一 AgentX 轨迹，保持单会话。",
+      "verify": "每用户生成速度 P90 从 671.2 升到 928.4 tok/s。不能外推到高并发总吞吐。",
+      "status": "reported",
+      "modelTitle": "DeepSeek V4.1 Flash"
+    },
+    {
+      "category": "训练经验",
+      "author": "Stas Bekman · BigScience",
+      "url": "https://huggingface.co/blog/bloom-megatron-deepspeed#bf16optimizer",
+      "repo": "NVIDIA/Megatron-LM",
+      "tags": [
+        "BLOOM",
+        "A100",
+        "BF16"
+      ],
+      "status": "reported",
+      "date": "2022-07-14",
+      "title": "BLOOM 流水线训练用 FP32 累积微批梯度",
+      "summary": "BF16 的指数范围较大，但累加很多微批时仍会舍入小梯度。",
+      "steps": "按 BLOOM 的 Megatron-DeepSpeed 方案保留 BF16 模型计算，让 BF16Optimizer 用 FP32 累积梯度。",
+      "verify": "作者在 384 张 80 GB A100 的训练中采用该方案。复测时比较梯度范数和损失曲线，原文没有单独量化累积精度的收益。"
+    },
+    {
+      "category": "通信经验",
+      "repo": "NVIDIA/nccl",
+      "url": "https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/usage/cudagraph.html#requirements-and-limitations",
+      "tags": [
+        "NCCL",
+        "CUDA Graphs",
+        "Replay"
+      ],
+      "status": "method",
+      "author": "NVIDIA",
+      "title": "部分 rank 跳过 CUDA 图时，检查集合操作的捕获状态",
+      "summary": "一个 rank 捕获通信，另一个直接执行，可能导致图重放无法推进。",
+      "steps": "对齐参与同一集合操作的所有 rank 的捕获与启动顺序。点对点通信也要核对收发双方。用每进程一张 GPU 做对照。",
+      "verify": "同时记录捕获、首次重放和稳态运行。单线程管理多卡时，阻塞的 cudaGraphLaunch 可能挡住下一张卡的启动。"
+    },
+    {
+      "url": "https://docs.nvidia.com/compute-sanitizer/ComputeSanitizer/index.html#leak-checking-in-compute-sanitizer",
+      "category": "开发调试",
+      "repo": "NVIDIA/compute-sanitizer-samples",
+      "tags": [
+        "Memcheck",
+        "Memory"
+      ],
+      "status": "method",
+      "author": "NVIDIA",
+      "title": "进程退出时核查未释放的 CUDA 分配",
+      "summary": "常规访存检查不一定报告泄漏。",
+      "steps": "使用 compute-sanitizer --tool memcheck --leak-check full，让测试程序正常销毁 CUDA 上下文。",
+      "verify": "按分配栈检查遗漏的释放操作，再比较报告中的泄漏字节数。不要把峰值显存等同于泄漏。"
+    },
+    {
+      "url": "https://developer.nvidia.com/blog/cuda-pro-tip-optimize-pointer-aliasing/",
+      "category": "算子经验",
+      "repo": "NVIDIA/cuda-samples",
+      "tags": [
+        "K40",
+        "Aliasing",
+        "CUDA"
+      ],
+      "status": "reported",
+      "author": "Jeremy Appleyard",
+      "date": "2014-08-07",
+      "title": "随机索引读取前先确认指针是否重叠",
+      "summary": "编译器无法排除输入和输出重叠时，可能无法复用只读数据。",
+      "steps": "确认读写区域互不重叠，再给只读输入标注 const 和 __restrict__，对照相同索引与输出。",
+      "verify": "K40、CUDA 6.5 RC 上，256000 线程、10000 次调用的平均时间从 47.6 降至 22.5 μs。存在别名时不能作此承诺。"
+    },
+    {
+      "title": "单张 RTX 5090 上把稀疏专家打包到 SSD",
+      "category": "模型部署",
+      "repo": "sgl-project/sglang",
+      "url": "https://www.lmsys.org/blog/2026-08-29-sglang-ssd-expert-pack",
+      "date": "2026-08-29",
+      "author": "WiCi AI Team, SGLang Team",
+      "tags": [
+        "SGLang",
+        "DeepSeek",
+        "RTX 5090",
+        "SSD"
+      ],
+      "summary": "DeepSeek-V4-Flash 的完整权重放不进 32 GB 显存。",
+      "steps": "按原文指定修订从 MXFP4 GGUF 构建专家包，预留原文件与约 147 GB 包空间，分别跑五条 Alpaca 和五条 MMLU，每条最多 200 词元。",
+      "verify": "两组平均解码速率分别为对照的 6.92 和 6.55 倍。单请求小样本结果受 SSD 和缓存状态影响。",
+      "status": "reported"
+    },
+    {
+      "title": "区分低比特 KV 的带宽收益与扩容收益",
+      "category": "推理经验",
+      "repo": "sgl-project/sglang",
+      "url": "https://www.lmsys.org/blog/2026-09-16-nvfp4-kv-cache",
+      "date": "2026-09-16",
+      "author": "SGLang, Qwen, and NVIDIA teams",
+      "tags": [
+        "SGLang",
+        "Qwen3.8",
+        "NVFP4",
+        "Blackwell"
+      ],
+      "summary": "Qwen3.8-27B 在单张 RTX PRO 6000 Blackwell Server Edition 上使用 FP8 权重。",
+      "steps": "关闭 Radix 缓存，输出固定 1024。分别比较 fp8_e4m3 与 nvfp4 的同批次和峰值批次解码表现。",
+      "verify": "原文峰值批次解码吞吐提高约 26% 至 30%。1M 输入使用超出原生 262144 的覆盖设置，仅测试性能。",
+      "status": "reported"
+    },
+    {
+      "category": "训练经验",
+      "author": "PyTorch",
+      "url": "https://docs.pytorch.org/docs/2.16/notes/amp_examples.html#gradient-accumulation",
+      "repo": "pytorch/pytorch",
+      "tags": [
+        "AMP",
+        "GradScaler",
+        "FP16"
+      ],
+      "status": "method",
+      "title": "梯度累积期间保持缩放因子不变",
+      "summary": "累积中途更新缩放因子，会把不同尺度的梯度相加。",
+      "steps": "每个微批调用 scale(loss).backward()，只在有效批次末尾执行 step 和 update。",
+      "verify": "按有效批次检查溢出与跳步，最后不足一批时按真实样本数归一化。"
+    },
+    {
+      "category": "通信经验",
+      "repo": "NVIDIA/nccl",
+      "url": "https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/usage/bufferreg.html#user-buffer-registration",
+      "tags": [
+        "NCCL",
+        "Zero-copy",
+        "Buffer"
+      ],
+      "status": "method",
+      "author": "NVIDIA",
+      "title": "启用 NCCL 缓冲区注册时逐个 rank 检查源和目标",
+      "summary": "仅在部分 rank 上注册缓冲区，或只注册发送缓冲区，可能导致未定义行为或无法启用零拷贝。",
+      "steps": "逐个通信器核对发送与接收地址、长度和注册句柄。同一次操作使用一致的注册策略，另跑一组全部不注册的基线。",
+      "verify": "先比对输出，再检查拷贝轨迹与延迟。不要把混合注册状态当成性能对照。"
+    },
+    {
+      "url": "https://docs.nvidia.com/compute-sanitizer/ComputeSanitizer/index.html#racecheck-deadlock-detection",
+      "category": "开发调试",
+      "repo": "NVIDIA/compute-sanitizer-samples",
+      "tags": [
+        "Racecheck",
+        "Barrier"
+      ],
+      "status": "method",
+      "author": "NVIDIA",
+      "title": "定位 cuda::barrier 上长期等待的线程",
+      "summary": "参与线程数不匹配时，屏障等待可能无法结束。",
+      "steps": "用 racecheck 的 --racecheck-deadlock-timeout 设置正毫秒数，核对等待线程、屏障地址和源码位置。",
+      "verify": "增大阈值排除误报。该功能针对受支持的屏障等待，默认值 0 会关闭检测。"
+    },
+    {
+      "url": "https://developer.nvidia.com/blog/cuda-pro-tip-flush-denormals-confidence/",
+      "category": "算子经验",
+      "repo": "NVIDIA/cuda-samples",
+      "tags": [
+        "K20c",
+        "FP32",
+        "FTZ"
+      ],
+      "status": "reported",
+      "author": "Mark Harris",
+      "date": "2013-01-10",
+      "title": "倒平方根耗时高时检查次正规数处理",
+      "summary": "极小值可能使倒平方根进入较慢的指令路径。",
+      "steps": "先确认算法允许把次正规数置零，再只改变 -ftz=true，加入接近零的输入做数值对照。",
+      "verify": "K20c 的 nbody 测试使用 212992 个物体，10 轮从 5888.944 降至 4941.944 ms。依赖渐进下溢的算法不可照搬。"
+    },
+    {
+      "title": "为 Nemotron Super VL 验证单卡 NVFP4 启动参数",
+      "category": "模型部署",
+      "repo": "vllm-project/vllm",
+      "url": "https://vllm.ai/blog/2026-10-15-nemotron-3-5-super-vl-vllm",
+      "date": "2026-10-15",
+      "author": "NVIDIA Nemotron Team",
+      "tags": [
+        "vLLM",
+        "GB200",
+        "Nemotron",
+        "MTP"
+      ],
+      "summary": "NVIDIA 给出 Nemotron 3.5 Super VL 120B-A12B 在单张 GB200 上的示例。",
+      "steps": "使用 NVFP4 权重和 nemotron_v3 推理解析器，最大长度设为 114688，再对照关闭投机与 MTP 五词元。",
+      "verify": "核对图文输入、推理字段与显存峰值。示例长度不保证在任意图片数量和并发下可用。",
+      "status": "method"
+    },
+    {
+      "title": "视频生成先建稠密基线，再看复用和稀疏化",
+      "category": "推理经验",
+      "repo": "sgl-project/sglang",
+      "url": "https://www.lmsys.org/blog/2026-08-27-minimax-h3-h200",
+      "date": "2026-08-27",
+      "author": "SGLang Diffusion Team, Cache-DiT Team, NVIDIA, Ant Group",
+      "tags": [
+        "SGLang",
+        "H200",
+        "MiniMax-H3",
+        "SSIM"
+      ],
+      "summary": "MiniMax-H3 的运行时优化与近似加速需要分别衡量。",
+      "steps": "八张 H200 上固定提示、种子、1344×768、24 FPS、50 步。比较 CP8 基线与 SGLang Ulysses 8，再叠加步复用和稀疏注意力。",
+      "verify": "稠密路径加速 1.85 至 1.95 倍。近似方案最高 6.24 倍，但平均 SSIM 随任务变化，需逐场景复核。",
+      "status": "reported",
+      "modelTitle": "MiniMax H3"
+    },
+    {
+      "category": "训练经验",
+      "author": "PyTorch",
+      "url": "https://docs.pytorch.org/docs/2.16/notes/amp_examples.html#gradient-penalty",
+      "repo": "pytorch/pytorch",
+      "tags": [
+        "AMP",
+        "GradScaler",
+        "Autograd"
+      ],
+      "status": "method",
+      "title": "混合精度下梯度惩罚随缩放因子漂移",
+      "summary": "autograd.grad 返回的张量不归优化器管理，常规 unscale_ 不会处理它们。",
+      "steps": "对已缩放的损失调用 autograd.grad，返回值乘以 1/scaler.get_scale() 后再算惩罚。",
+      "verify": "固定样本改变初始缩放值，检查惩罚和最终梯度是否接近 FP32。"
+    },
+    {
+      "category": "通信经验",
+      "repo": "NVIDIA/nccl",
+      "url": "https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/usage/bufferreg.html#buffer-registration-and-pxn",
+      "tags": [
+        "NCCL",
+        "PXN",
+        "InfiniBand"
+      ],
+      "status": "method",
+      "author": "NVIDIA",
+      "title": "调用 ncclCommRegister 后仍有网络中转，检查 PXN",
+      "summary": "NCCL 的跨 GPU 网卡中转路径 PXN 和网络缓冲区注册不能同时生效。",
+      "steps": "在支持 PXN 的机器上，固定网卡和消息大小，对照默认配置与 NCCL_PXN_DISABLE=1，保持各 rank 都正确注册。",
+      "verify": "核对实际网络路径和端到端耗时。禁用中转也可能损失拓扑收益，注册成功不等于吞吐提高。"
+    },
+    {
+      "url": "https://docs.nvidia.com/compute-sanitizer/ComputeSanitizer/index.html#stack-backtraces",
+      "category": "开发调试",
+      "repo": "NVIDIA/compute-sanitizer-samples",
+      "tags": [
+        "Memcheck",
+        "Backtrace"
+      ],
+      "status": "method",
+      "author": "NVIDIA",
+      "title": "从设备报错追到发起调用的主机代码",
+      "summary": "仅看设备端报错地址难以区分多处相同内核调用。",
+      "steps": "启用 Compute Sanitizer 的 --show-backtrace yes，把驱动调用前的主机栈与出错时设备栈配对。",
+      "verify": "用最小输入复现并核对具体调用点。不同错误类型可提供的栈信息不同。"
+    },
+    {
+      "url": "https://developer.nvidia.com/blog/cuda-pro-tip-increase-performance-with-vectorized-memory-access/",
+      "category": "算子经验",
+      "repo": "NVIDIA/cuda-samples",
+      "tags": [
+        "SASS",
+        "int4",
+        "Vectorization"
+      ],
+      "status": "method",
+      "author": "Justin Luitjens and Rajeshwari Devaramani",
+      "date": "2025-08-04",
+      "title": "向量化拷贝前核对切片对齐与尾部处理",
+      "summary": "原始分配满足对齐要求，偏移后的子数组却可能不再对齐。",
+      "steps": "比较 int、int2 和 int4 版本，只处理满足对齐的完整向量，剩余元素用标量复制。",
+      "verify": "用 cuobjdump 检查 64 位或 128 位访存指令，测试长度除以 4 的所有余数，并检查寄存器压力。"
+    },
+    {
+      "category": "模型部署",
+      "repo": "NVIDIA/TensorRT-RTX",
+      "url": "https://developer.nvidia.com/blog/cut-diffusion-model-latency-on-rtx-gpus-with-torch-tensorrt-rtx/",
+      "tags": [
+        "FLUX.2",
+        "FP8",
+        "TensorRT RTX",
+        "Blackwell"
+      ],
+      "status": "reported",
+      "author": "Victor Stone & Jennie Chung",
+      "date": "2026-12-17",
+      "title": "FLUX.2 Klein 4B 的 FP8 推理提速有限时，单独编译去噪模块",
+      "summary": "PyTorch 即时执行可能在 BF16 矩阵乘前后单独执行量化操作，抵消部分收益。",
+      "steps": "用 torch.export 导出去噪 Transformer，再用 Torch-TensorRT-RTX 编译并替换该模块。固定批量 1、1024×1024 和 4 次去噪前向。",
+      "verify": "RTX PRO 6000 Blackwell 工作站版上，作者报告稳态耗时为即时执行 1.23 秒、Inductor 1.11 秒、TensorRT RTX 0.38 秒。冷启动和画质需另测。"
+    },
+    {
+      "title": "生成式检索按请求设置束宽和候选目录",
+      "category": "推理经验",
+      "repo": "sgl-project/sglang",
+      "url": "https://www.lmsys.org/blog/2026-12-11-sglang-generative-retrieval",
+      "date": "2026-12-11",
+      "author": "NVIDIA and the SGLang team",
+      "tags": [
+        "SGLang",
+        "H200",
+        "BeamSearch",
+        "Trie"
+      ],
+      "summary": "生成的语义编号可能落在真实目录之外。",
+      "steps": "在原生 /generate 设置 beam_width，用目录前缀树约束候选。固定延迟目标，对照合法编号比例与每卡负载。",
+      "verify": "LinkedIn 的资质检索在单张 H200 上从 3 提高到 28 QPS。该对照包含整套服务改进。",
+      "status": "reported"
+    },
+    {
+      "category": "训练经验",
+      "author": "PyTorch",
+      "url": "https://docs.pytorch.org/docs/2.16/notes/amp_examples.html#working-with-multiple-models-losses-and-optimizers",
+      "repo": "pytorch/pytorch",
+      "tags": [
+        "AMP",
+        "GradScaler",
+        "FP16"
+      ],
+      "status": "method",
+      "title": "多个优化器共享 GradScaler 时分别检查跳步",
+      "summary": "一个优化器出现非有限梯度时，另一个仍可能更新。",
+      "steps": "分别调用 scaler.step(optimizer)，本轮全部完成后只调用一次 scaler.update()。",
+      "verify": "逐组记录参数变化。需要严格同步更新时应额外验证跳步策略。"
+    },
+    {
+      "category": "通信经验",
+      "repo": "NVIDIA/nccl",
+      "url": "https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/usage/communicators.html#asynchronous-errors-and-error-handling",
+      "tags": [
+        "NCCL",
+        "Async",
+        "Timeout"
+      ],
+      "status": "method",
+      "author": "NVIDIA",
+      "title": "等待通信流完成时同时检查 NCCL 异步错误",
+      "summary": "网络失败可能在通信调用返回后才暴露，单纯等待 CUDA 流可能一直没有结果。",
+      "steps": "在等待循环里同时检查流状态、ncclCommGetAsyncError 的返回值和异步状态。确认失败后协调各线程停止使用通信器，按文档中止。",
+      "verify": "验证故障能被记录且等待有界。安全中止需遵守非阻塞通信器和线程互斥要求。"
+    },
+    {
+      "url": "https://docs.nvidia.com/nsight-compute/NsightComputeCli/index.html#nvtx-filtering",
+      "category": "开发调试",
+      "repo": "NVIDIA/NVTX",
+      "tags": [
+        "NVTX",
+        "Nsight Compute"
+      ],
+      "status": "method",
+      "author": "NVIDIA",
+      "title": "Nsight Compute 按 NVTX 范围筛选不到目标内核",
+      "summary": "推入和弹出范围与起止范围的过滤语法不同。",
+      "steps": "对推入的范围 A 使用 ncu --nvtx --nvtx-include \"A/\"，起止范围 A 则去掉末尾斜杠。",
+      "verify": "先对照未筛选时的启动数量，再检查范围嵌套和域名称。"
+    },
+    {
+      "url": "https://triton-lang.org/main/python-api/generated/triton.autotune.html#triton.autotune",
+      "category": "算子经验",
+      "repo": "triton-lang/triton",
+      "tags": [
+        "Triton",
+        "Autotuning",
+        "Atomic"
+      ],
+      "status": "method",
+      "author": "Triton",
+      "title": "Triton 自动调优后累加结果成倍放大",
+      "summary": "每个候选配置都会运行内核，原地更新可能重复生效。",
+      "steps": "零初值输出用 reset_to_zero 指定参数名。需保留原值的输入用 restore_value。",
+      "verify": "对照单配置结果，分别检查首次调优和缓存命中。自定义钩子会覆盖默认恢复逻辑。"
+    },
+    {
+      "category": "模型部署",
+      "repo": "huggingface/diffusers",
+      "url": "https://huggingface.co/docs/diffusers/en/optimization/memory#vae-slicing",
+      "tags": [
+        "Diffusers",
+        "VAE",
+        "Batch"
+      ],
+      "status": "method",
+      "author": "Hugging Face Diffusers",
+      "title": "多图批量生成只在解码时溢出，尝试按样本切分 VAE",
+      "summary": "单张图正常，批量生成在 VAE 解码时出现显存峰值。",
+      "steps": "保持分辨率和批量不变，调用 pipeline.vae.enable_slicing()，让 VAE 逐张解码。",
+      "verify": "对照解码峰值和整批耗时。单图难以受益，AutoencoderKLWan 和 AsymmetricAutoencoderKL 不支持该方法。"
+    },
+    {
+      "title": "评估后缀投机时固定注意力后端",
+      "category": "推理经验",
+      "repo": "vllm-project/vllm",
+      "url": "https://vllm.ai/blog/2026-11-30-suffix-decoding-mrv2",
+      "date": "2026-11-30",
+      "author": "Nishant Revur",
+      "tags": [
+        "vLLM",
+        "L4",
+        "Qwen2.5",
+        "Suffix"
+      ],
+      "summary": "Qwen2.5-1.5B-Instruct 在单张 L4 上测试无草稿模型的后缀解码。",
+      "steps": "比较 vLLM 0.33 与 0.34 的 suffix 方法，使用 BF16、贪心、输出上限 256。分别记录后端、草稿长度和接受率。",
+      "verify": "并发 1 至 64 的测试点上，1.5B 离线吞吐为旧方案的 1.15 至 1.22 倍。高负载要单独控制注意力实现。",
+      "status": "reported",
+      "modelTitle": "Qwen2.5-1.5B-Instruct"
+    },
+    {
+      "category": "训练经验",
+      "author": "PyTorch",
+      "url": "https://docs.pytorch.org/docs/2.16/amp.html#prefer-binary-cross-entropy-with-logits-over-binary-cross-entropy",
+      "repo": "pytorch/pytorch",
+      "tags": [
+        "AMP",
+        "FP16",
+        "BCE"
+      ],
+      "status": "method",
+      "title": "CUDA 自动混合精度下二分类损失报错",
+      "summary": "BCELoss 反向梯度可能超出 FP16 范围。",
+      "steps": "移除损失前的 sigmoid，将原始 logits 传入 BCEWithLogitsLoss。",
+      "verify": "用极端 logits 与 FP32 对照，检查梯度有限且没有重复 sigmoid。"
+    },
+    {
+      "category": "通信经验",
+      "repo": "NVIDIA/nccl-tests",
+      "url": "https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md",
+      "tags": [
+        "nccl-tests",
+        "AllReduce",
+        "Bandwidth"
+      ],
+      "status": "method",
+      "author": "NVIDIA",
+      "title": "读 nccl-tests 结果时区分算法带宽和总线带宽",
+      "summary": "同一行的 algbw 和 busbw 数值不同，直接拿前者与链路规格对比会误判。",
+      "steps": "对 n 个 rank 的 AllReduce，用 algbw 乘 2×(n−1)/n 复算 busbw，同时确认消息字节数和耗时单位。",
+      "verify": "保持集合类型和进程布局一致。其他集合操作有各自的换算系数，busbw 也并非物理端口计数器。"
+    },
+    {
+      "url": "https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html#application-replay",
+      "category": "开发调试",
+      "repo": "NVIDIA/cuda-samples",
+      "tags": [
+        "Nsight Compute",
+        "Replay"
+      ],
+      "status": "method",
+      "author": "NVIDIA",
+      "title": "大工作集回放开销高时评估整程序回放",
+      "summary": "内核回放会保存可访问的内存，并在多轮采集间恢复修改区域。",
+      "steps": "用相同的指标集比较内核回放和应用回放，固定输入、设备、上下文及流分配。",
+      "verify": "核对每轮启动顺序再合并指标。整程序回放省去内存恢复，但会重复初始化。"
+    },
+    {
+      "url": "https://triton-lang.org/main/getting-started/tutorials/04-low-memory-dropout.html#seeded-dropout",
+      "category": "算子经验",
+      "repo": "triton-lang/triton",
+      "tags": [
+        "Triton",
+        "Dropout",
+        "RNG"
+      ],
+      "status": "method",
+      "author": "Triton",
+      "title": "用种子与元素偏移重建 Dropout 掩码",
+      "summary": "保存完整掩码会增加显存读写。",
+      "steps": "在 tl.rand 中传入种子和全局元素偏移，重算时保持二者一致，并遮住尾块无效位置。",
+      "verify": "固定种子检查掩码能否重现，改变种子核对保留率。不要假设它与其他框架的随机序列相同。"
+    },
+    {
+      "category": "模型部署",
+      "repo": "huggingface/diffusers",
+      "url": "https://huggingface.co/docs/diffusers/en/optimization/memory#cuda-stream",
+      "tags": [
+        "Diffusers",
+        "Offload",
+        "CUDA Streams"
+      ],
+      "status": "method",
+      "author": "Hugging Face Diffusers",
+      "title": "分组卸载模型时让下一层传输与当前层计算重叠",
+      "summary": "反复从 CPU 传权重时，GPU 可能在层间等待拷贝。",
+      "steps": "在支持异步传输的 CUDA 设备上启用 use_stream。block_level 模式设 num_blocks_per_group=1。分块 VAE 先做一次空跑。",
+      "verify": "在时间线上检查拷贝与计算的重叠，并记录主机与显卡内存。record_stream=True 可能进一步增加显存占用。"
+    },
+    {
+      "title": "为 Nemotron Lightning 分开选择低延迟和高吞吐配置",
+      "category": "推理经验",
+      "repo": "sgl-project/sglang",
+      "url": "https://www.lmsys.org/blog/2026-08-11-nemotron-3-5-lightning",
+      "date": "2026-08-11",
+      "author": "NVIDIA Nemotron Team and SGLang Team",
+      "tags": [
+        "SGLang",
+        "Nemotron",
+        "H200",
+        "DSpark"
+      ],
+      "summary": "Nemotron 3.5 Lightning 的草稿计算会消耗服务资源。",
+      "steps": "在 H100、H200 或 DGX Spark 上先测无投机基线，再固定请求集启用 DSpark 并逐步增加并发。",
+      "verify": "作者建议低时延场景试 DSpark，吞吐优先时先关闭投机。复核接受率、每用户速度和总吞吐。",
+      "status": "method"
+    },
+    {
+      "category": "训练经验",
+      "author": "PyTorch",
+      "url": "https://docs.pytorch.org/tutorials/recipes/recipes/amp_recipe.html#saving-resuming",
+      "repo": "pytorch/pytorch",
+      "tags": [
+        "AMP",
+        "Checkpoint",
+        "GradScaler"
+      ],
+      "status": "method",
+      "title": "恢复混合精度训练后首轮频繁跳步",
+      "summary": "只恢复模型和优化器会丢失动态缩放历史。",
+      "steps": "在本轮 scaler.update() 之后一起保存 scaler.state_dict()，恢复时加载对应状态。",
+      "verify": "用同一批数据比较连续运行与恢复后的缩放因子、梯度和更新次数。"
+    },
+    {
+      "url": "https://triton-lang.org/main/getting-started/tutorials/05-layer-norm.html#layer-normalization",
+      "category": "算子经验",
+      "repo": "triton-lang/triton",
+      "tags": [
+        "Triton",
+        "LayerNorm"
+      ],
+      "status": "method",
+      "author": "Triton",
+      "title": "LayerNorm 换精度后检查融合行宽上限",
+      "summary": "教程按字节数限制每行可处理的特征数。",
+      "steps": "计算 65536 除以元素字节数的整数商，与向上取整到二次幂的列数取小，列数超出时换实现。",
+      "verify": "测试上限前后各一列并核对均值和输出。这个限制来自示例内核。"
+    },
+    {
+      "category": "模型部署",
+      "repo": "huggingface/diffusers",
+      "url": "https://huggingface.co/docs/diffusers/en/optimization/memory#layerwise-casting",
+      "tags": [
+        "Diffusers",
+        "FP8",
+        "BF16"
+      ],
+      "status": "method",
+      "author": "Hugging Face Diffusers",
+      "title": "用低精度存放扩散模型权重时分开设置计算精度",
+      "summary": "显存主要被权重占用时，可先缩小存储格式，同时保留更高精度前向。",
+      "steps": "在支持的 Transformer 上调用 enable_layerwise_casting，指定 storage_dtype=torch.float8_e4m3fn、compute_dtype=torch.bfloat16。",
+      "verify": "固定输入测显存、时延和画质。检查归一化层跳过规则及自定义 PEFT 层，存储为 FP8 不保证使用 FP8 矩阵乘。"
+    },
+    {
+      "category": "推理经验",
+      "repo": "huggingface/diffusers",
+      "url": "https://huggingface.co/docs/diffusers/en/optimization/fp16#gpu-sync",
+      "tags": [
+        "Diffusers",
+        "Scheduler",
+        "torch.compile"
+      ],
+      "status": "method",
+      "author": "Hugging Face Diffusers",
+      "title": "编译去噪器后每步仍有空隙，检查调度器的 sigmas",
+      "summary": "调度器每一步索引 GPU 上的 sigmas 时可能触发主机与设备同步。",
+      "steps": "检查 scheduler.step 的索引位置。调度器允许时将 sigmas 留在 CPU，保持去噪模型和输入仍在 CUDA 上。",
+      "verify": "保持采样器、步数和随机种子相同，对比同步事件、逐步耗时和结果。先确认当前版本是否已经这样处理。"
+    },
+    {
+      "category": "训练经验",
+      "author": "PyTorch",
+      "url": "https://docs.pytorch.org/docs/2.16/generated/torch.nn.parallel.DistributedDataParallel.html#torch.nn.parallel.DistributedDataParallel.join",
+      "repo": "pytorch/pytorch",
+      "tags": [
+        "DDP",
+        "Join",
+        "SyncBatchNorm"
+      ],
+      "status": "method",
+      "title": "DDP 在数据较少的进程退出后卡住",
+      "summary": "某个进程提前结束，其他进程仍在等待梯度归约。",
+      "steps": "用 model.join() 包住训练循环。有 SyncBatchNorm 等额外集合通信时启用 throw_on_early_termination=True 并协调退出。",
+      "verify": "故意让一张卡少一个批次，检查各进程是否按预期完成或共同报错。"
+    },
+    {
+      "url": "https://triton-lang.org/main/getting-started/tutorials/09-persistent-matmul.html#persistent-matmul",
+      "category": "算子经验",
+      "repo": "triton-lang/triton",
+      "tags": [
+        "Triton",
+        "TMA",
+        "Hopper"
+      ],
+      "status": "method",
+      "author": "Triton",
+      "title": "设备端 TMA 描述符缺少全局内存分配器",
+      "summary": "持久化矩阵乘的设备端描述符需要额外存储。",
+      "steps": "按教程用 triton.set_allocator 注册分配函数，在 CUDA 设备上按请求字节数返回 int8 缓冲区。",
+      "verify": "对照普通矩阵乘核对数值。教程在 Hopper 启用 warp specialization 时关闭 flatten。"
+    },
+    {
+      "category": "模型部署",
+      "repo": "microsoft/onnxruntime",
+      "url": "https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html#use_tf32",
+      "tags": [
+        "ONNX Runtime",
+        "TF32",
+        "Ampere"
+      ],
+      "status": "method",
+      "author": "ONNX Runtime",
+      "title": "迁移到 Ampere 后 FP32 结果有偏差，单独关闭 TF32 复核",
+      "summary": "ONNX Runtime 的 CUDA 后端默认可能在部分 FP32 矩阵乘和卷积中使用 TF32。",
+      "steps": "从 1.18 起可新建一个 CUDAExecutionProvider 会话并设置 use_tf32=0，只改变这一项。",
+      "verify": "在同一批输入上逐层比较误差与整体吞吐。关闭 TF32 仍不能保证跨设备逐位复现。"
+    },
+    {
+      "category": "推理经验",
+      "repo": "huggingface/diffusers",
+      "url": "https://huggingface.co/docs/diffusers/en/using-diffusers/reusing_seeds#generator",
+      "tags": [
+        "Diffusers",
+        "RNG",
+        "Reproducibility"
+      ],
+      "status": "method",
+      "author": "Hugging Face Diffusers",
+      "title": "固定种子仍生成不同图像时，先统一初始噪声来源",
+      "summary": "CPU 和 GPU 的随机数生成器即使用同一整数种子也可能生成不同噪声。",
+      "steps": "给 CUDA 管线传入用 torch.Generator(device=\"cpu\").manual_seed(0) 创建的生成器。每次对照重新初始化，交给 Diffusers 搬运噪声。",
+      "verify": "先比较初始潜变量，再比最终图像。统一噪声不能保证不同设备和内核逐位一致。"
+    },
+    {
+      "category": "训练经验",
+      "author": "PyTorch",
+      "url": "https://docs.pytorch.org/docs/2.16/generated/torch.nn.parallel.DistributedDataParallel.html#torch.nn.parallel.DistributedDataParallel.register_comm_hook",
+      "repo": "pytorch/pytorch",
+      "tags": [
+        "DDP",
+        "AllReduce",
+        "GradBucket"
+      ],
+      "status": "method",
+      "title": "自定义 DDP 通信钩子后梯度放大",
+      "summary": "传给钩子的梯度桶没有预先除以进程数。",
+      "steps": "若钩子执行求和归约且各卡等权，在钩子中除以进程组大小一次，并返回形状相同的张量 Future。",
+      "verify": "固定全局批次，与默认 DDP 比较各层梯度范数和单步参数差。"
+    },
+    {
+      "url": "https://docs.nvidia.com/cuda/cublas/index.html#cublassetworkspace",
+      "category": "算子经验",
+      "repo": "NVIDIA/CUDALibrarySamples",
+      "tags": [
+        "cuBLAS",
+        "Workspace",
+        "CUDA Streams"
+      ],
+      "status": "method",
+      "author": "NVIDIA",
+      "title": "切换 cuBLAS 流后自定义工作区失效",
+      "summary": "cublasSetStream 会把工作区重置到默认池。",
+      "steps": "先设流，再用 cublasSetWorkspace 绑定工作区，保证指针至少 256 字节对齐。",
+      "verify": "核对返回码和耗时。工作区过小可能触发分配错误或性能回退。"
+    },
+    {
+      "category": "模型部署",
+      "repo": "microsoft/onnxruntime",
+      "url": "https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html#convolution-input-padding",
+      "tags": [
+        "ONNX Runtime",
+        "cuDNN",
+        "Conv1D"
+      ],
+      "status": "method",
+      "author": "ONNX Runtime",
+      "title": "一维卷积换卡后变慢，比较两种补维方式",
+      "summary": "cuDNN 需要把三维输入补为四维，不同补维方向可能选中不同算法。",
+      "steps": "在 ONNX Runtime 的 CUDA 后端对照 cudnn_conv1d_pad_to_nc1d=0 和 1，分别对应 [N,C,D,1] 和 [N,C,1,D]。",
+      "verify": "逐个测试生产中的序列长度。确认结果误差，再比较预热后的卷积耗时和整个模型时延。"
+    },
+    {
+      "category": "推理经验",
+      "repo": "huggingface/diffusers",
+      "url": "https://huggingface.co/docs/diffusers/en/optimization/fp16#torchcompile",
+      "tags": [
+        "Diffusers",
+        "UNet",
+        "channels_last"
+      ],
+      "status": "method",
+      "author": "Hugging Face Diffusers",
+      "title": "卷积密集的 UNet 与 VAE 分别测试 channels_last",
+      "summary": "扩散管线不同组件对内存布局的敏感性不同。",
+      "steps": "使用相同权重和输入，分别在 unet 和 vae 上调用 to(memory_format=torch.channels_last)，再测两者同时启用的情况。",
+      "verify": "预热后测各阶段和全流程时延，检查多余格式转换。部分模型会变慢。"
+    },
+    {
+      "category": "训练经验",
+      "author": "PyTorch",
+      "url": "https://docs.pytorch.org/tutorials/intermediate/FSDP_tutorial.html#forward-backward-with-prefetching",
+      "repo": "pytorch/pytorch",
+      "tags": [
+        "FSDP2",
+        "AllGather",
+        "Prefetch"
+      ],
+      "status": "method",
+      "title": "FSDP2 计算间隙过长时显式预取后续层",
+      "summary": "CPU 提交较慢时，下一层的 all-gather 可能启动太晚。",
+      "steps": "按实际执行顺序设置 set_modules_to_forward_prefetch 和 set_modules_to_backward_prefetch，先试提前一层。",
+      "verify": "对照默认预取测重叠与峰值显存。提前过多会让更多完整参数同时驻留。"
+    },
+    {
+      "url": "https://docs.nvidia.com/cuda/cublas/index.html#heuristics-cache",
+      "category": "算子经验",
+      "repo": "NVIDIA/CUDALibrarySamples",
+      "tags": [
+        "cuBLASLt",
+        "GEMM",
+        "Heuristics"
+      ],
+      "status": "method",
+      "author": "NVIDIA",
+      "title": "小矩阵乘反复在主机侧选择算法",
+      "summary": "启发式选核的 CPU 开销可能接近短内核本身。",
+      "steps": "对相同设备、尺寸、布局、精度和工作区约束，仅查询一次 cublasLtMatmulAlgoGetHeuristic，再复用成功返回的算法。",
+      "verify": "分别测主机提交与设备耗时，配置变化后重新选核，复核输出。"
+    },
+    {
+      "category": "模型部署",
+      "repo": "microsoft/onnxruntime",
+      "url": "https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html#using-cuda-graphs-preview",
+      "tags": [
+        "ONNX Runtime",
+        "CUDA Graphs",
+        "IOBinding"
+      ],
+      "status": "method",
+      "author": "ONNX Runtime",
+      "title": "ONNX Runtime 图重放读取旧输入，先检查绑定地址",
+      "summary": "同一个 gpu_graph_id 重放时，CUDA 图依赖捕获时的输入输出形状和设备地址。",
+      "steps": "用 IOBinding 固定输入输出 OrtValue，每次将新输入拷入已绑定的 CUDA 地址。用 gpu_graph_id=-1 跑一次非图对照。",
+      "verify": "交替输入两组数据核对结果。仅适用于全部节点可放到 CUDA 的受支持图，避免多线程同时调用该会话。"
+    },
+    {
+      "category": "推理经验",
+      "repo": "huggingface/transformers",
+      "url": "https://huggingface.co/docs/transformers/en/continuous_batching#cuda-graphs",
+      "tags": [
+        "Transformers",
+        "CUDA Graphs",
+        "Padding"
+      ],
+      "status": "method",
+      "author": "Hugging Face Transformers",
+      "title": "连续批处理捕获的 CUDA 图太多，检查填充间隔",
+      "summary": "查询和 KV 长度分布很散，过细的长度分档会产生大量不同的图。",
+      "steps": "打开 use_cuda_graph，按同一请求轨迹分别改变 q_padding_interval_size 和 kv_padding_interval_size。",
+      "verify": "对比捕获次数、显存与填充计算量。纯解码批量采用另一套补齐规则，应单独统计。"
+    },
+    {
+      "category": "训练经验",
+      "author": "PyTorch",
+      "url": "https://docs.pytorch.org/tutorials/intermediate/TP_tutorial.html#apply-loss-parallel",
+      "repo": "pytorch/pytorch",
+      "tags": [
+        "DTensor",
+        "Tensor-Parallel",
+        "CrossEntropy"
+      ],
+      "status": "method",
+      "title": "词表很大时直接在分片 logits 上算交叉熵",
+      "summary": "汇集完整词表输出会在损失层形成显存峰值。",
+      "steps": "保持输出层按词表维度分片，将交叉熵和 backward 都放入 loss_parallel()。",
+      "verify": "在小词表上对照未分片损失和梯度，再检查大词表的通信量和显存。"
+    },
+    {
+      "url": "https://docs.nvidia.com/cuda/cufft/index.html#advanced-data-layout",
+      "category": "算子经验",
+      "repo": "NVIDIA/CUDALibrarySamples",
+      "tags": [
+        "cuFFT",
+        "Stride",
+        "Batch"
+      ],
+      "status": "method",
+      "author": "NVIDIA",
+      "title": "批量 FFT 忽略了非连续步长",
+      "summary": "嵌入尺寸设为空时，规划器会采用基本布局。",
+      "steps": "用 cufftPlanMany 显式传入 inembed 和 onembed，并按各自元素单位核对步长和批次间距。",
+      "verify": "给各批次放置不同位置的脉冲，和逐批连续布局结果比较，排除批次串读。"
+    },
+    {
+      "category": "模型部署",
+      "repo": "microsoft/onnxruntime",
+      "url": "https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html#gpu_mem_limit",
+      "tags": [
+        "ONNX Runtime",
+        "Memory",
+        "Arena"
+      ],
+      "status": "method",
+      "author": "ONNX Runtime",
+      "title": "设置 gpu_mem_limit 后进程显存仍超出预期",
+      "summary": "gpu_mem_limit 约束的是 CUDA 执行提供程序的内存池，进程还会有池外分配。",
+      "steps": "先核对字节单位与 default_memory_arena_cfg 覆盖项。固定输入和会话数，分别记录创建、首次执行及稳态的设备占用。",
+      "verify": "对照池内统计和进程总量，排查其他库或会话的分配。进程超出这个值不能单独证明泄漏。"
+    },
+    {
+      "category": "推理经验",
+      "repo": "huggingface/transformers",
+      "url": "https://huggingface.co/docs/transformers/en/continuous_batching#async-batching",
+      "tags": [
+        "Transformers",
+        "Batching",
+        "Scheduler"
+      ],
+      "status": "method",
+      "author": "Hugging Face Transformers",
+      "title": "请求密集时让 CPU 提前调度下一批",
+      "summary": "调度线程和 GPU 串行工作时，批次之间可能出现空档。",
+      "steps": "在 ContinuousBatchingConfig 中先启用 use_cuda_graph，以上述配置为基线，再打开 use_async_batching。",
+      "verify": "比较时间线、吞吐和尾延迟。输入缓冲区显存约翻倍，这个估算只针对输入张量。"
+    },
+    {
+      "category": "训练经验",
+      "author": "PyTorch",
+      "url": "https://docs.pytorch.org/tutorials/recipes/distributed_async_checkpoint_recipe.html#fully-asynchronous-staging-with-defaultstager",
+      "repo": "pytorch/pytorch",
+      "tags": [
+        "DCP",
+        "Checkpoint",
+        "DefaultStager"
+      ],
+      "status": "method",
+      "title": "异步保存检查点时区分暂存完成与写盘完成",
+      "summary": "后台仍在读取参数时更新权重，可能破坏快照一致性。",
+      "steps": "使用 DefaultStager，下一次优化器更新前等待 staging_completion，发起下次保存前等待 upload_completion。",
+      "verify": "最后一次写入也要等完成。恢复后比较步号、权重和优化器状态。"
+    },
+    {
+      "category": "模型部署",
+      "repo": "microsoft/onnxruntime",
+      "url": "https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html#cudnn_conv_algo_search",
+      "tags": [
+        "ONNX Runtime",
+        "cuDNN",
+        "Cold Start"
+      ],
+      "status": "method",
+      "author": "ONNX Runtime",
+      "title": "卷积模型首次请求很慢，区分算法搜索和长期成本",
+      "summary": "CUDA 后端的 EXHAUSTIVE 搜索会实际测试多个卷积算法，首次请求的成本可能较高。",
+      "steps": "独立创建两个会话，分别设置 cudnn_conv_algo_search 为 EXHAUSTIVE、HEURISTIC，按相同顺序回放输入形状。",
+      "verify": "记录每种新形状的首次时延、稳态吞吐与峰值显存。启发式选择节省启动时间也可能降低长期性能。"
+    },
+    {
+      "category": "推理经验",
+      "repo": "huggingface/transformers",
+      "url": "https://huggingface.co/docs/transformers/en/continuous_batching#sliding-window-attention",
+      "tags": [
+        "Transformers",
+        "Gemma",
+        "KV Cache"
+      ],
+      "status": "method",
+      "author": "Hugging Face Transformers",
+      "title": "混合滑窗模型没有前缀命中时检查注意力类型",
+      "summary": "在 Transformers 连续批处理中，部分层使用全注意力并不保证可以共享前缀。",
+      "steps": "检查模型配置中的滑窗层，并记录实际分配器。用相同前缀连续发送请求，查看缓存页的循环复用。",
+      "verify": "该实现检测到滑窗注意力时关闭前缀缓存和块表，混合模型也如此。其他引擎需另查。"
+    },
+    {
+      "category": "训练经验",
+      "author": "PyTorch",
+      "url": "https://docs.pytorch.org/tutorials/recipes/recipes/tuning_guide.html#enable-cudnn-auto-tuner",
+      "repo": "pytorch/pytorch",
+      "tags": [
+        "cuDNN",
+        "Conv2d",
+        "CUDA"
+      ],
+      "status": "method",
+      "title": "图像尺寸频繁变化时重测 cuDNN 自动调优",
+      "summary": "卷积输入尺寸变化时，反复搜索算法可能拖慢训练。",
+      "steps": "在固定分辨率和真实尺寸序列上分别切换 torch.backends.cudnn.benchmark。",
+      "verify": "分开记录首轮、稳定步时和结果波动，自动选择可能影响可重复性。"
+    },
+    {
+      "category": "模型部署",
+      "repo": "microsoft/onnxruntime",
+      "url": "https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html#prefer_nhwc",
+      "tags": [
+        "ONNX Runtime",
+        "NHWC",
+        "Tensor Cores"
+      ],
+      "status": "method",
+      "author": "ONNX Runtime",
+      "title": "启用 NHWC 后模型变慢，检查额外的布局转换",
+      "summary": "ONNX Runtime 1.20 起可让 CUDA 后端优先选择 NHWC 算子。部分算子缺少匹配实现时会插入转换。",
+      "steps": "确认构建包含 CUDA NHWC 算子，对照开启和关闭 prefer_nhwc 后的执行图，定位新增转置节点。",
+      "verify": "在相同输入下汇总卷积和转换耗时，再比较完整请求时延。单层提速可能被反复转置抵消。"
+    },
+    {
+      "category": "推理经验",
+      "repo": "huggingface/transformers",
+      "url": "https://huggingface.co/docs/transformers/en/kv_cache#fixed-size-cache",
+      "tags": [
+        "Transformers",
+        "StaticCache",
+        "torch.compile"
+      ],
+      "status": "method",
+      "author": "Hugging Face Transformers",
+      "title": "固定 KV 缓存后短请求变慢，按长度分桶比较",
+      "summary": "预分配固定大小的缓存有利于编译，但掩码覆盖的空位仍可能产生计算。",
+      "steps": "对相同长度分布，比较默认缓存与 generate(cache_implementation=\"static\")。将长短请求分开设定生成上限。",
+      "verify": "分开记录首次编译和预热后的解码时延，同时查看预分配显存。避免用最长上限代表全部负载。"
+    },
+    {
+      "category": "训练经验",
+      "author": "PyTorch",
+      "url": "https://docs.pytorch.org/tutorials/recipes/recipes/tuning_guide.html#load-balance-workload-in-a-distributed-setting",
+      "repo": "pytorch/pytorch",
+      "tags": [
+        "DDP",
+        "Transformer",
+        "DataLoader"
+      ],
+      "status": "method",
+      "title": "变长训练按词元数平衡各卡工作量",
+      "summary": "等样本数切分时，长序列所在进程可能拖慢整组反向。",
+      "steps": "先按长度分桶，再按近似相等的词元预算分配同一全局批次。",
+      "verify": "比较最慢进程步时、填充比例和有效词元吞吐，核对样本覆盖。"
+    },
+    {
+      "category": "推理经验",
+      "repo": "huggingface/transformers",
+      "url": "https://huggingface.co/docs/transformers/en/kv_cache#quantized-cache",
+      "tags": [
+        "Transformers",
+        "FP8",
+        "Qwen3"
+      ],
+      "status": "method",
+      "author": "Hugging Face Transformers",
+      "title": "使用 FP8 KV 缓存时清理其他量化后端的分组参数",
+      "summary": "复用原有的分组量化配置切换到 FP8 时，generate 可能直接报参数错误。",
+      "steps": "按 Qwen3-4B-Instruct-2507 示例，设 cache_implementation=\"quantized\"，cache_config 只保留 backend=\"fp8\"。",
+      "verify": "确认当前 CUDA 设备与版本支持该格式。用长短两组上下文比较峰值、解码耗时和答案偏差。",
+      "modelTitle": "Qwen3-4B-Instruct-2507"
+    },
+    {
+      "category": "训练经验",
+      "author": "PyTorch",
+      "url": "https://docs.pytorch.org/tutorials/intermediate/pinmem_nonblock.html#pin-memory",
+      "repo": "pytorch/pytorch",
+      "tags": [
+        "CUDA",
+        "DataLoader",
+        "H2D"
+      ],
+      "status": "method",
+      "title": "训练循环内临时锁页反而拖慢数据搬运",
+      "summary": "主线程先调用 pin_memory() 会承担额外的同步复制。",
+      "steps": "尝试 DataLoader 的 pin_memory=True，再用 non_blocking=True 传到 CUDA，并对照直接传输。",
+      "verify": "计入锁页时间，检查主机内存和实际重叠。非阻塞提交不保证与计算并行。"
+    },
+    {
+      "category": "推理经验",
+      "repo": "huggingface/transformers",
+      "url": "https://huggingface.co/docs/transformers/en/kv_cache#prefill-a-cache-prefix-caching",
+      "tags": [
+        "Transformers",
+        "Prefix Cache",
+        "StaticCache"
+      ],
+      "status": "method",
+      "author": "Hugging Face Transformers",
+      "title": "多个问题复用系统提示时避免污染后续请求的缓存",
+      "summary": "在同一份可变前缀缓存上连续追加不同问题，可能把前一轮状态带入下一轮。",
+      "steps": "先按完整长度预算创建 StaticCache，预填充公共提示。对每个独立问题深拷贝前缀缓存，再按示例生成。",
+      "verify": "调换请求顺序，与不复用缓存的贪心输出比较。将拷贝时间和额外显存计入成本。"
+    },
+    {
+      "category": "训练经验",
+      "author": "NVIDIA Megatron Core",
+      "url": "https://archive.docs.nvidia.com/megatron-core/developer-guide/0.15.0/api-guide/moe.html#shared-experts",
+      "repo": "NVIDIA/Megatron-LM",
+      "tags": [
+        "MoE",
+        "AllToAll",
+        "Megatron-Core"
+      ],
+      "status": "method",
+      "title": "重叠共享专家计算与路由通信",
+      "summary": "共享专家和令牌分发串行执行，可能延长 MoE 层步时。",
+      "steps": "按 Megatron Core 0.15 选择 alltoall 分发器，设置 CUDA_DEVICE_MAX_CONNECTIONS=1，再启用 --moe-shared-expert-overlap。",
+      "verify": "查看通信与置换操作的时间线，比较整步耗时。该环境变量也会影响其他流。"
+    },
+    {
+      "category": "推理经验",
+      "repo": "facebookresearch/faiss",
+      "url": "https://github.com/facebookresearch/faiss/wiki/Faiss-on-the-GPU#cuda-streams",
+      "tags": [
+        "Faiss",
+        "PyTorch",
+        "CUDA Streams"
+      ],
+      "status": "method",
+      "author": "Faiss",
+      "title": "PyTorch 生成向量后立即检索，核对 Faiss 使用的流",
+      "summary": "Faiss 使用 GpuResources 指定的流，可能在 PyTorch 写完向量前就开始读取。",
+      "steps": "生产端用默认流时可对照 setDefaultNullStreamAllDevices。自定义流之间显式建立生产、检索和结果消费的依赖。",
+      "verify": "以完全同步结果为对照，比对邻居编号与距离。额外同步造成的耗时单独统计。"
+    },
+    {
+      "category": "训练经验",
+      "author": "NVIDIA Megatron Core",
+      "url": "https://archive.docs.nvidia.com/megatron-core/developer-guide/0.15.0/api-guide/moe.html#performance-best-practice",
+      "repo": "NVIDIA/Megatron-LM",
+      "tags": [
+        "MoE",
+        "GroupedGEMM",
+        "Transformer Engine"
+      ],
+      "status": "method",
+      "title": "单卡多个专家时合并小矩阵乘",
+      "summary": "本地专家多且每个专家分到的词元少时，逐个执行矩阵乘可能利用率偏低。",
+      "steps": "确认 num_local_experts 大于 1，对照测试 --moe-grouped-gemm，并记录 Transformer Engine 版本。",
+      "verify": "固定路由分布，对比内核数量、前后向用时和梯度误差。"
+    },
+    {
+      "category": "推理经验",
+      "repo": "facebookresearch/faiss",
+      "url": "https://github.com/facebookresearch/faiss/wiki/Faiss-on-the-GPU#limitations",
+      "tags": [
+        "Faiss",
+        "IVFPQ",
+        "VRAM"
+      ],
+      "status": "method",
+      "author": "Faiss",
+      "title": "构建 GPU 倒排索引时避免临近完成才显存溢出",
+      "summary": "倒排列表按几何级数扩容时，瞬时开销可能超过剩余显存。",
+      "steps": "在 GpuIndexIVFPQ 或 GpuIndexIVFFlat 已知向量总数时先用 reserveVecs 预留，再按固定批次添加。",
+      "verify": "核对索引总数、抽样召回率、构建峰值与添加耗时。预留容量过大也会挤压查询空间。"
+    },
+    {
+      "category": "训练经验",
+      "author": "NVIDIA Megatron Core",
+      "url": "https://archive.docs.nvidia.com/megatron-core/developer-guide/0.15.0/api-guide/context_parallel.html#enabling-context-parallelism",
+      "repo": "NVIDIA/Megatron-LM",
+      "tags": [
+        "Megatron-Core",
+        "Transformer Engine",
+        "CP"
+      ],
+      "status": "method",
+      "title": "长序列激活占满显存时尝试上下文并行",
+      "summary": "仅分片模型参数仍可能留下很大的序列激活。",
+      "steps": "在 Megatron Core 和 Transformer Engine 支持的环境中，将 context_parallel_size 从 1 调到 2，保持全局序列长度不变。",
+      "verify": "对比每卡激活显存、KV 交换和完整步时，检查注意力掩码边界。"
+    },
+    {
+      "category": "推理经验",
+      "repo": "facebookresearch/faiss",
+      "url": "https://github.com/facebookresearch/faiss/wiki/Faiss-on-the-GPU#using-multiple-gpus",
+      "tags": [
+        "Faiss",
+        "IndexShards",
+        "IndexReplicas"
+      ],
+      "status": "method",
+      "author": "Faiss",
+      "title": "增加检索卡数后单卡显存不降，区分复制和分片",
+      "summary": "index_cpu_to_gpu_multiple 默认复制索引，适合并行处理多条查询，单卡仍需装下全库。",
+      "steps": "需要扩大容量时，通过 GpuMultipleClonerOptions 设置 shard=True，对照默认 IndexReplicas 和分片 IndexShards。",
+      "verify": "保持向量、检索参数和查询批量一致，对照每卡显存、吞吐与合并后的召回率。"
+    },
+    {
+      "category": "训练经验",
+      "author": "DeepSpeed",
+      "url": "https://www.deepspeed.ai/tutorials/zero-offload/#cpu-adam-perf-tuning",
+      "repo": "deepspeedai/DeepSpeed",
+      "tags": [
+        "ZeRO-Offload",
+        "CPUAdam",
+        "V100"
+      ],
+      "status": "method",
+      "title": "ZeRO-Offload 后优化器成为 CPU 瓶颈",
+      "summary": "把优化器放到 CPU 后，多个进程可能争用物理核心。",
+      "steps": "使用 DeepSpeedCPUAdam，在启动时对照 --bind_cores_to_rank，让每个进程使用分配的物理核心与 OpenMP 线程。",
+      "verify": "检查每个进程的核心绑定、优化器步时和 GPU 空闲时间，给数据加载留出资源。"
+    },
+    {
+      "category": "训练经验",
+      "author": "DeepSpeed",
+      "url": "https://deepspeed.readthedocs.io/en/stable/zero3.html#debugging",
+      "repo": "deepspeedai/DeepSpeed",
+      "tags": [
+        "ZeRO-3",
+        "DeepSpeed",
+        "Gradients"
+      ],
+      "status": "method",
+      "title": "读取 ZeRO 完整梯度时主进程卡住",
+      "summary": "只有主进程调用分片状态收集接口时，其他进程没有参与通信。",
+      "steps": "所有进程在 backward 后、step 前按相同顺序调用 safe_get_full_grad，只有主进程输出结果。",
+      "verify": "先检查一个小参数的形状和范数，避免一次汇集全部梯度导致额外显存峰值。"
+    },
+    {
+      "category": "训练经验",
+      "author": "Hugging Face PEFT",
+      "url": "https://huggingface.co/docs/peft/en/accelerate/fsdp#the-important-parts",
+      "repo": "huggingface/peft",
+      "tags": [
+        "LoRA",
+        "FSDP1",
+        "H100"
+      ],
+      "status": "method",
+      "title": "FSDP1 包装 LoRA 时分离冻结参数和可训练参数",
+      "summary": "自定义训练循环把冻结底座和适配器放进同一个分片单元，可能影响显存或触发梯度属性检查。",
+      "steps": "在自定义 Accelerate 循环中使用 use_orig_params=False 时，显式配置 PEFT 的 fsdp_auto_wrap_policy。",
+      "verify": "核对仅适配器更新和每卡显存。FSDP2 不沿用此开关。"
+    },
+    {
+      "category": "训练经验",
+      "author": "Hugging Face PEFT",
+      "url": "https://huggingface.co/docs/peft/en/accelerate/fsdp#fsdp2-with-transformers",
+      "repo": "huggingface/peft",
+      "tags": [
+        "FSDP2",
+        "LoRA",
+        "Checkpoint"
+      ],
+      "status": "method",
+      "title": "FSDP2 微调后导出的适配器为空",
+      "summary": "旧版 PEFT 配合激活检查点可能写出空适配器。",
+      "steps": "按官方 Transformers 示例，PEFT 0.22 之前先设置 activation_checkpointing=false，或升级到包含修复的版本。",
+      "verify": "重载导出的权重，对比固定输入的输出和适配器张量数量，区分训练快照与最终导出。"
+    },
+    {
+      "category": "训练经验",
+      "author": "bitsandbytes",
+      "url": "https://huggingface.co/docs/bitsandbytes/en/fsdp_qlora",
+      "repo": "bitsandbytes-foundation/bitsandbytes",
+      "tags": [
+        "FSDP",
+        "QLoRA",
+        "BF16"
+      ],
+      "status": "method",
+      "title": "FSDP 无法统一包装 4 位线性层时核对存储类型",
+      "summary": "4 位计算精度与承载量化权重的存储类型是两个独立配置。",
+      "steps": "在支持 BF16 的 CUDA 卡上，将 bnb_4bit_quant_storage 与同一分片单元的浮点参数类型对齐，另设 bnb_4bit_compute_dtype。",
+      "verify": "核对实际包装层级和各卡权重占用，确认没有给每个 Linear4bit 单独建立分片单元。"
+    },
+    {
+      "category": "训练经验",
+      "author": "Hugging Face TRL",
+      "url": "https://huggingface.co/docs/trl/en/reducing_memory_usage#cudnn-attention-on-h100-and-b200-gpus",
+      "repo": "huggingface/trl",
+      "tags": [
+        "SDPA",
+        "H100",
+        "B200"
+      ],
+      "status": "method",
+      "title": "H100 变长训练中主机内存持续增长",
+      "summary": "部分版本的 cuDNN 注意力会为每种新长度保留主机内存。",
+      "steps": "记录 SDPA 实际后端，试将训练序列填充到 128 的倍数。生成仍逐词变长时，单独对照 TORCH_CUDNN_SDPA_DEPRIORITIZED=1。",
+      "verify": "按不同长度数量观察进程常驻内存，并同时比较填充开销和吞吐。"
+    },
+    {
+      "category": "训练经验",
+      "author": "Hugging Face TRL",
+      "url": "https://huggingface.co/docs/trl/en/reducing_memory_usage#disabling-model-gathering-for-generation-in-online-methods",
+      "repo": "huggingface/trl",
+      "tags": [
+        "GRPO",
+        "ZeRO-3",
+        "TRL"
+      ],
+      "status": "method",
+      "title": "GRPO 生成阶段才溢出时检查 ZeRO-3 权重汇集",
+      "summary": "训练阶段分片正常，但生成时临时汇集权重可能超过单卡容量。",
+      "steps": "在 TRL 的常规生成路径中设置 GRPOConfig(ds3_gather_for_generation=False)，保留训练分片。",
+      "verify": "分段记录生成显存峰值与每秒词元数。避免汇集可能降低生成速度，使用 vLLM 时另查兼容性。"
+    },
+    {
+      "category": "训练经验",
+      "author": "Hugging Face TRL",
+      "url": "https://huggingface.co/docs/trl/en/reducing_memory_usage#vllm-sleep-mode",
+      "repo": "huggingface/trl",
+      "tags": [
+        "GRPO",
+        "vLLM",
+        "Offload"
+      ],
+      "status": "method",
+      "title": "训练和采样共卡时让 vLLM 在更新阶段休眠",
+      "summary": "采样引擎的权重和缓存可能挤占反向传播所需显存。",
+      "steps": "使用支持休眠的 vLLM 和 TRL，启用 vllm_enable_sleep_mode=True，在优化阶段卸载，下一轮同步与生成前唤醒。",
+      "verify": "记录主机内存、GPU 峰值及含唤醒的完整迭代耗时，核对最新权重已生效。"
+    },
+    {
+      "category": "训练经验",
+      "author": "Hugging Face TRL",
+      "url": "https://huggingface.co/docs/trl/en/reducing_memory_usage#activation-offloading",
+      "repo": "huggingface/trl",
+      "tags": [
+        "SFT",
+        "Offload",
+        "CUDA"
+      ],
+      "status": "method",
+      "title": "长样本 SFT 将反向所需激活临时移到主机",
+      "summary": "权重能够驻留 GPU 时，保存到反向阶段的激活仍可能超出显存。",
+      "steps": "在 SFTConfig 中启用 activation_offloading=True，观察 CUDA 流上的搬运与计算重叠。",
+      "verify": "保持序列长度和微批相同，对比显存、主机内存、反向耗时和梯度误差。"
     }
   ],
   "papers": [

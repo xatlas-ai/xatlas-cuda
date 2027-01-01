@@ -61,9 +61,17 @@ test('Model filters use unique Hugging Face checkpoints and distinct ModelScope 
 
 test('Experience cards distinguish sources and link to unique evidence', () => {
   const urls = new Set()
+  const models = new Set(catalog.models.map(m=>m.title))
+  assert.equal(new Set(catalog.people.map(p=>p.title)).size, catalog.people.length)
   for (const p of catalog.people) {
     assert.ok(['method','reported'].includes(p.status), p.title)
-    assert.ok(p.author && p.category && p.summary, p.title)
+    for (const key of ['title','author','category','summary','steps','verify']) {
+      assert.ok(p[key]?.trim(), p.title+' · '+key)
+    }
+    assert.ok(Array.isArray(p.tags) && p.tags.length && p.tags.every(t=>t.trim()), p.title)
+    assert.equal(new Set(p.tags).size, p.tags.length, p.title)
+    if (p.date) assert.match(p.date, /^\d{4}-\d{2}-\d{2}$/, p.title)
+    if (p.modelTitle) assert.ok(models.has(p.modelTitle), p.modelTitle)
     const url = new URL(p.url)
     assert.equal(url.protocol, 'https:')
     url.pathname = url.pathname.replace(/\/$/, '')
