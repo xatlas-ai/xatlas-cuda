@@ -1,6 +1,14 @@
 // Official publication dates in UTC. Keep the summary specific to NVIDIA GPUs.
 const industryNews = [
   {
+    "date": "2026-12-31",
+    "source": "vLLM-Omni",
+    "version": "v0.36.0",
+    "zh": "CUDA 相关版本更新与兼容性说明",
+    "en": "CUDA release notes and compatibility updates",
+    "url": "https://github.com/vllm-project/vllm-omni/releases/tag/v0.36.0"
+  },
+  {
     "date": "2026-12-28",
     "source": "vime",
     "version": "v0.4.0",
