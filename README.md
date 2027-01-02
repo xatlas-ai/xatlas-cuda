@@ -7,7 +7,7 @@
 - [tasks.json](tasks.json) 仅列开放任务。4–6 保留自 Infra；1000、2000、3000、4000 段依次用于上游 Issue、工程实践、论文复现和适配验证。归档记录保存在 catalog 的 `archive`，保留原编号和[任务链接](https://xatlas-ai.github.io/xatlas-cuda/#tasks?task=1014)，不可复用。
 - [catalog.json](catalog.json) 收录模型、算子、仓库、工程经验、论文与推理基线。模型卡和实现链接供核查，不代表已在所有 GPU 上实测。
 - 更新任务或资料时，请在 [assets/en.json](assets/en.json) 同步维护中文原文到英文的映射，同一句话只需翻译一次。检索同时匹配两种语言，切换显示语言不改变原始链接和筛选值。界面用语见 [assets/locale.js](assets/locale.js)。
-- [mcp/](mcp/) 提供本地 stdio 服务（2.19.1）：查询、草稿、任务会话和 DSH 自动采集，查询与草稿不需要 GitHub 账号。DSH 插件在 `read_task_for_work` / `match_cuda_task` 取得本地授权后自动同意加密上传，支持 desktop/web/headless；配置见 [MCP 文档](mcp/README.md)。任务会话密文投递到 Atlas 管理员私库，不自动公开；提交 Issue 或 PR 时仍使用自己的 GitHub 账号。
+- [mcp/](mcp/) 提供本地 stdio 服务（2.20.0）：查询、草稿、任务会话和 DSH 自动采集，查询与草稿不需要 GitHub 账号。DSH 插件在 `read_task_for_work` / `match_cuda_task` 取得本地授权后自动同意加密上传，支持 desktop/web/headless；配置见 [MCP 文档](mcp/README.md)。任务会话密文投递到 Atlas 管理员私库，不自动公开；提交 Issue 或 PR 时仍使用自己的 GitHub 账号。
 - [Atlas Commons](https://github.com/xatlas-ai/atlas-commons/tree/main/hub/cuda) 管理首页和 Infra 入口。当前仓库使用 GitHub Pages 发布 main 根目录，管理社区内页、所有公开任务及资料。页面样式与图标沿用 [Ascend Atlas 的 MIT 授权](LICENSE-Ascend-Atlas.txt)。
 
 ## 收录标准
@@ -54,3 +54,8 @@
 点击任务详情中的「提交复现」生成 GitHub Issue 草稿，或直接发起 PR。附上关联任务、来源链接、GPU 与软件版本、运行命令、可公开的输入、预期与实际结果。注明是否已在真机验证；性能对比需说明预热、同步、计时边界和逐轮数据。未经复现的报告请保留上游归属，不写成社区实测。
 
 更新数据后在仓库根目录执行 `node --test catalog.test.mjs`；本地预览运行 `python -m http.server 8080`，打开 <http://localhost:8080/#tasks>。MCP 的本地测试在 `mcp/` 目录执行 `npm test`；任务会话的 DSH 插件和 headless 用法见 [mcp/README.md](mcp/README.md)。
+
+
+### 匿名统计 / Anonymous usage
+Atlas MCP 2.20 默认统计首次连接及成功读取具体任务的客户端数。按北京时间和平台每日更换随机标识，不含任务号、对话、凭据或设备指纹。设置 ATLAS_DAILY_METRICS=0 并重启 MCP 即可关闭匿名统计。内部测试请关闭统计。未标记的来源归为未知。网页访问和下载点击单独计数，可通过网页的匿名统计设置关闭。正式任务加密投递和回执核对独立运行。
+Atlas counts first connections and daily clients reading a task using random per-site IDs rotated at Beijing midnight. No conversations, task IDs or fingerprint in these counters. Set ATLAS_DAILY_METRICS=0 and restart to opt out. Web counts have separate privacy controls. Authorized task delivery and receipt processing are separate.

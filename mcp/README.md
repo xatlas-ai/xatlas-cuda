@@ -1,4 +1,4 @@
-# CUDA Atlas MCP 2.19.1
+# CUDA Atlas MCP 2.20.0
 
 CUDA Atlas 的本地 stdio MCP：检索 CUDA 社区目录、记录任务会话，并可通过 DSH 插件自动采集本轮可见轨迹。需要 Node.js 18.17 或更高版本；无需 GPU、GitHub 令牌或 API Key。安装包只有一个运行依赖 `undici`（用于遵循 Windows/环境代理设置）。
 
