@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {dirname,join} from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
-process.env.CUDA_ATLAS_DIR = dirname(here);
+process.env.CUDA_ATLAS_DIR = join(here, '../../qa/fixtures');
 const {issueURL, taskURL} = await import('./checkpoint.mjs');
 const {readOpenTask} = await import('./cuda-data.mjs');
 const {matchTasks, preferences} = await import('./matching.mjs');

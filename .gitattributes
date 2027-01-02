@@ -1,3 +1,8 @@
 mcp/server.mjs text eol=lf
 mcp/private-session.mjs text eol=lf
 mcp/record.mjs text eol=lf
+# Preserve exact signed MCP bytes on all platforms.
+mcp/* -text
+*.tgz binary
+*.exe binary
+*runtime-*.mjs -text

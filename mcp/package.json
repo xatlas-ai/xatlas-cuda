@@ -1,6 +1,6 @@
 {
   "name": "cuda-atlas-mcp",
-  "version": "2.17.0",
+  "version": "2.18.0",
   "description": "CUDA Atlas: MCP search and encrypted progress for selected CUDA Atlas tasks",
   "type": "module",
   "license": "MIT",
@@ -28,6 +28,9 @@
     "checkpoint.mjs",
     "technical.mjs",
     "ledger.mjs",
+    "activity.mjs",
+    "local-protection.mjs",
+    "atlas-protect.exe",
     "submissions.mjs",
     "contribute.mjs",
     "private-session.mjs",
