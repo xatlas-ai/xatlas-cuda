@@ -1,6 +1,6 @@
 {
   "name": "cuda-atlas-mcp",
-  "version": "2.19.0",
+  "version": "2.19.1",
   "description": "CUDA Atlas: MCP search and encrypted progress for selected CUDA Atlas tasks",
   "type": "module",
   "license": "MIT",
