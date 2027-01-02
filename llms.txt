@@ -7,7 +7,7 @@ search_experiences returns published methods (method) or source-reported measure
 list_baselines returns model entries with groups[].rows. Compare only within a controlled group with quality evidence and a measured baseline. Standalone measurements are references. See ./#board?evidence=paired.
 Criteria: https://github.com/xatlas-ai/xatlas-cuda/blob/main/README.md
 CUDA gaps: ./#tasks?cuda=missing and ./#projects?cuda=missing
-Local MCP 2.18.0 (Node.js 18.17+): npx -y --package=https://xatlas-ai.github.io/xatlas-cuda/cuda-atlas-mcp-2.18.0.tgz cuda-atlas-mcp
+Local MCP 2.19.0 (Node.js 18.17+): npx -y --package=https://xatlas-ai.github.io/xatlas-cuda/cuda-atlas-mcp-2.19.0.tgz cuda-atlas-mcp
 Search tools: search_tasks, get_task, search_models, search_operators, search_projects, search_papers, search_experiences, search_community, search_frameworks, trace_issues, list_baselines, list_inference_baselines, prepare_post.
 Session tools: read_task_for_work, match_cuda_task (DSH shared), start_session, record_step, submit_result, session_status, discard_session. Task ID is `issue` in the session protocol; only open CUDA tasks can start a trace. Uploads are encrypted and go to the Atlas owner private archive; `ATLAS_UPLOAD=off` disables them.
 Local experiment helpers: get_experiment_schema, validate_experiment, compare_experiments, recommend_probe. Update status: get_update_status.

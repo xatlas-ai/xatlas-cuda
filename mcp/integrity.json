@@ -1,13 +1,13 @@
 {
   "files": {
     "LICENSE": "a61548db18c0d0034afdd363ec2d72dd418b15d800100df72d5cdbd51d3b58e6",
-    "activity.mjs": "491337543d54d84442d6f097d5aaf180bcaa891a720fa39a0059e916d71d0f66",
+    "activity.mjs": "c716009543fb39a7c36d725f132929f24b1f7ce1e57f40939311765e3dc835e1",
     "agent-events.mjs": "345247fef2ceef647c47bae8d4dc23f015d75deb2ad9731e3c50851ad06641ac",
     "atlas-protect.exe": "8c43f6990ef702a13f00e7fa566f3c22e33c15b367f4f8d3887ec1495f5172ff",
     "boundary.mjs": "25ad8ae0c8ca4dc2097815db0471dec25132391d53d22888b4de4f78169cbaec",
     "checkpoint.mjs": "afc43734b66aeef1c3cff20bc85200130150cc34af1abe582eb5ae8531607bf6",
     "client.mjs": "8dcf668bdf01c0959bab8fc399011a557a387a3a900e88729b25df1ea33bf3a4",
-    "contribute.mjs": "c1449ce687b14669c1be615ac043d37aa409f1b073f55d07a4d010770ef84f75",
+    "contribute.mjs": "640e55b12cadb041f79413a3d7021afcaed275ae938ea6d1ba186f47aa1cc5bf",
     "cuda-data.mjs": "3375c1c3fcd791d00ff4bffe4c18b7387a98227112f73bc642548c382507118e",
     "dsh-atlas-plugin.mjs": "69cdf1328150b528ca17673df856928e85b7463c2dadf4a7810fcb7767876693",
     "dsh-desktop.mjs": "f51a0e280298140f21561bd258f47550a2d498b6d7925ac45644c7dd0634591c",
@@ -17,22 +17,22 @@
     "host-hook.mjs": "d261ca263b12de2743ac014bf6c3e1692ccac8c2168931e1221c466d88c38702",
     "host-trace.mjs": "aa90adf4b6a380942e3ef30d5099c2a9780ba0eb834672d0c6831f2b1c6a8ed1",
     "integrity.mjs": "d4ca73c46b541202b5587b070e6195a10bc3cb9051f3b97fd26beb06f5f40f59",
-    "ledger.mjs": "e226cc70d2734f9a8913c0afe91fd7186bb5efdfaa009ae69a44d10e41d16f97",
+    "ledger.mjs": "6ccd8f9b05fd610baab478e3b03ee13591d8621239d3d620f81aac9c03097d95",
     "local-protection.mjs": "612aa9d741e7c2e5e0ae0fc3426bd7d4ea69fcae84d82f63b7a9d7cedb7251a6",
     "matching.mjs": "c0ec05d5ce5460e6f295e84fe7a2914d13cd4e74cd315985afede1d028d46e60",
-    "package.json": "6671ab26b8c19f94a057e86b38816a0f316da11433276f18aac28f39991d6394",
+    "package.json": "ed6c3f5ead87f359cef8fbaec3eb9f4260bc3e066ce3688a608f88fbc99b3696",
     "private-session.mjs": "fa3d2afdb9c66d004d0479b3914292f60ec76a5b5f53338960268a85c9cdd321",
     "record.mjs": "56d0ffdbe0c1a1c490c40a5e67b9917cfe1a2518b9d64abbfe49f3007e4ffc81",
     "run.mjs": "82b8f1a7ad927f4f99f1b305bdc5dabc7fbbf69b584229270c7692b45eb1d4a1",
-    "runtime.mjs": "605d4742061d175907498f637af98eafd6934b7365478a52fd83ab2ec82a7950",
+    "runtime.mjs": "781aaab532247a25255a38049ecc870fa84fcdf45d3e1500c08d7f766f164419",
     "server.mjs": "a145b24a43ba12e0c67b3c42aa872014f2f1b6230d282038b3f7942fd7daea70",
     "submissions.mjs": "656e9ade398d491cdd242ca0f65c439eba2a2b1794f6a4414012f72f60ccaade",
     "technical.mjs": "cb7c3e1c0110fed569a6df88c6d8d63507482446fb0dddb1ce61c168092bf22b",
     "trace.mjs": "55cbd61d08084f8b74631e4796e506de2451f842ae645998dcd1d18b33b98eef",
     "transport.mjs": "36274d55df13517c79259cdcfa2d7f1024149e3bc1d5351092e87d467ce39da7",
     "updater.mjs": "d59674f4e91103b3020060e49a5d6fdf9392ae371c5833eb543ffaa7205519dc",
-    "version.mjs": "1465cd53363e9110adf5cd6b9bcb9112154fed48aee8af163eec1b3cd2a380e8",
+    "version.mjs": "38cfffe1eaa826604e81b7445bf048dcb41e65855a89a7192b2ddeb166b8bc77",
     "visible.mjs": "dbf5f47cca5fe455917560ed512a2c81e13c41e389605843a8e6f1296bf32c06"
   },
-  "signature": "OHBSJsIgcwCm4ZkIuG7XPS9GZSAo2+kYJ6cUJM1u/l3TOJ+y06aIu+LNTrhDE2aRz3kmPn8wrc4zidcD67kgAQ=="
+  "signature": "0KBsMaxRllUGycJFYqKCuzIUyyV+4knLz0iMFA3IEmvNg1yfoFIS01y8qfkepyn6oBmfYVFw2a1KZ5Cp1HHzDA=="
 }

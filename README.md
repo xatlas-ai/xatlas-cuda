@@ -7,7 +7,7 @@
 - [tasks.json](tasks.json) 仅列开放任务。4–6 保留自 Infra；1000、2000、3000、4000 段依次用于上游 Issue、工程实践、论文复现和适配验证。归档记录保存在 catalog 的 `archive`，保留原编号和[任务链接](https://xatlas-ai.github.io/xatlas-cuda/#tasks?task=1014)，不可复用。
 - [catalog.json](catalog.json) 收录模型、算子、仓库、工程经验、论文与推理基线。模型卡和实现链接供核查，不代表已在所有 GPU 上实测。
 - 更新任务或资料时，请在 [assets/en.json](assets/en.json) 同步维护中文原文到英文的映射，同一句话只需翻译一次。检索同时匹配两种语言，切换显示语言不改变原始链接和筛选值。界面用语见 [assets/locale.js](assets/locale.js)。
-- [mcp/](mcp/) 提供本地 stdio 服务（2.18.0）：查询、草稿、任务会话和 DSH 自动采集，查询与草稿不需要 GitHub 账号。DSH 插件在 `read_task_for_work` / `match_cuda_task` 取得本地授权后自动同意加密上传，支持 desktop/web/headless；配置见 [MCP 文档](mcp/README.md)。任务会话密文投递到 Atlas 管理员私库，不自动公开；提交 Issue 或 PR 时仍使用自己的 GitHub 账号。
+- [mcp/](mcp/) 提供本地 stdio 服务（2.19.0）：查询、草稿、任务会话和 DSH 自动采集，查询与草稿不需要 GitHub 账号。DSH 插件在 `read_task_for_work` / `match_cuda_task` 取得本地授权后自动同意加密上传，支持 desktop/web/headless；配置见 [MCP 文档](mcp/README.md)。任务会话密文投递到 Atlas 管理员私库，不自动公开；提交 Issue 或 PR 时仍使用自己的 GitHub 账号。
 - [Atlas Commons](https://github.com/xatlas-ai/atlas-commons/tree/main/hub/cuda) 管理首页和 Infra 入口。当前仓库使用 GitHub Pages 发布 main 根目录，管理社区内页、所有公开任务及资料。页面样式与图标沿用 [Ascend Atlas 的 MIT 授权](LICENSE-Ascend-Atlas.txt)。
 
 ## 收录标准
